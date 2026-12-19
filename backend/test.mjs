@@ -66,3 +66,13 @@ assert.equal((await admin('reject',{id:reject.id})).status,200);
 assert.equal((await admin('approve',{id:reject.id})).status,409);
 assert.equal((await state()).bookings.some(x=>x.date===reject.date),false);
 console.log('PASS: 24 pending flow checks; no public calendar or CSV entry until approved, idempotent approval, rejection and customer-data minimization.');
+
+const previewRoti={id:'dd000000-0000-4000-8000-000000000090',date:'2027-01-02',time:'08:00',items:[{id:'roti-jala-kari-ayam',qty:2}],customer:{name:'Ujian Sintetik'}};
+const shop=await (await admin('state')).json();
+assert.equal(shop.menu['roti-jala-kari-ayam'],undefined);
+assert.equal(shop.bookingMenu['roti-jala-kari-ayam'],'Roti Jala + Kari Ayam (pax)');
+assert.equal((await sendOrder(previewRoti)).status,200);
+assert.equal((await admin('approve',{id:previewRoti.id})).status,200);
+assert.deepEqual((await (await q('public?month=2027-01')).json()).bookings,[{date:previewRoti.date,time:'08:00',menu:['Roti Jala + Kari Ayam (pax)']}]);
+assert.match(await (await admin('orders.csv')).text(),/"Roti Jala \+ Kari Ayam \(pax\)","2","confirmed"/);
+console.log('PASS: 6 booking-only Roti Jala checks, with synthetic data only.');

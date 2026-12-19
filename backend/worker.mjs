@@ -4,6 +4,7 @@ const MENU={
  "sardin-roll":"Sardin Roll Tokma","pulut-inti":"Kuih Pulut Inti (2 biji)",
  kaswi:"Kuih Kaswi Bunga Rose (3 biji)","donat-sambal":"Donat Sambal (4 biji)"
 };
+const BOOK_MENU={...MENU,"roti-jala-kari-ayam":"Roti Jala + Kari Ayam (pax)"};
 const maxQty=9999;
 function send(x,status=200,headers={}){return new Response(JSON.stringify(x),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff",...headers}});}
 const own=(obj,k)=>Object.hasOwn(obj,k);
@@ -14,8 +15,8 @@ const uuid=(x)=>typeof x==="string"&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{1
 function cleanItems(items){
  if(!Array.isArray(items)||!items.length||items.length>9)return null;
  const keys=new Set();
- for(const l of items){if(!l||!own(MENU,l.id)||keys.has(l.id)||!qty(l.qty,1))return null;keys.add(l.id);}
- return items.map(l=>({id:l.id,name:MENU[l.id],qty:l.qty}));
+ for(const l of items){if(!l||!own(BOOK_MENU,l.id)||keys.has(l.id)||!qty(l.qty,1))return null;keys.add(l.id);}
+ return items.map(l=>({id:l.id,name:BOOK_MENU[l.id],qty:l.qty}));
 }
 async function admin(req,env){
  const token=req.headers.get("authorization")||"";
@@ -74,7 +75,7 @@ export default {async fetch(req,env){
   if(!await admin(req,env))return reply({error:"Kod admin salah atau belum disediakan."},401);
   if(p==="/api/admin/state"&&method==="GET"){
    const [s,o]=await db.batch([db.prepare("SELECT item_id,qty FROM stock"),db.prepare("SELECT id,date,time,items,status FROM orders ORDER BY created_at DESC LIMIT 100")]);
-   return reply({menu:MENU,stock:Object.fromEntries(s.results.map(x=>[x.item_id,x.qty])),orders:o.results.map(x=>({...x,items:JSON.parse(x.items)}))});
+   return reply({menu:MENU,bookingMenu:BOOK_MENU,stock:Object.fromEntries(s.results.map(x=>[x.item_id,x.qty])),orders:o.results.map(x=>({...x,items:JSON.parse(x.items)}))});
   }
   if(p==="/api/admin/pending"&&method==="GET"){
    const {results}=await db.prepare("SELECT id,date,time,items,customer,created_at FROM pending_requests WHERE status='pending' ORDER BY created_at,id LIMIT 200").all();

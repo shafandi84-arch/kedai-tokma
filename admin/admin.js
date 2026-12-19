@@ -1,7 +1,7 @@
 "use strict";
 const $=id=>document.getElementById(id),status=s=>{$("status").textContent=s};
 const configured=window.TOKMA_API_URL||"";
-let key="",menu={},draftId=null,draftSignature="",busy=false;
+let key="",menu={},stockMenu={},draftId=null,draftSignature="",busy=false;
 function node(tag,text){const x=document.createElement(tag);if(text!==undefined)x.textContent=text;return x;}
 async function call(path,body){
  if(!configured)throw new Error("Sambungan servis belum disediakan.");
@@ -36,9 +36,9 @@ async function loadPending(){
 $("refreshPending").onclick=()=>action(loadPending);
 async function load(){
  await loadPending();
- const data=await call("state");menu=data.menu;
+ const data=await call("state");stockMenu=data.menu;menu=data.bookingMenu||stockMenu;
  const stock=$("stock");stock.replaceChildren();
- for(const [id,name] of Object.entries(menu)){
+ for(const [id,name] of Object.entries(stockMenu)){
   const f=node("form");f.className="row";const l=node("label",name);const n=node("input");const k="stock-"+id;
   l.htmlFor=k;Object.assign(n,{id:k,type:"number",min:0,max:9999,step:1,required:true,value:data.stock[id]??""});
   n.placeholder="Belum set";
@@ -52,7 +52,7 @@ async function load(){
  if(!data.orders.length)orders.append(node("li","Belum ada tempahan."));
 }
 $("login").onsubmit=e=>{e.preventDefault();action(async()=>{key=$("key").value.trim();try{await load();}catch(e){key="";throw e;}$("key").value="";$("login").hidden=true;$("panel").hidden=false;if(!$("items").children.length)itemRow();status("Dah masuk.");});};
-$("logout").onclick=()=>{key="";menu={};draftId=null;draftSignature="";$("confirm").reset();for(const id of ["items","orders","stock","pending"])$(id).replaceChildren();$("panel").hidden=true;$("login").hidden=false;status("Dah keluar.");};
+$("logout").onclick=()=>{key="";menu={};stockMenu={};draftId=null;draftSignature="";$("confirm").reset();for(const id of ["items","orders","stock","pending"])$(id).replaceChildren();$("panel").hidden=true;$("login").hidden=false;status("Dah keluar.");};
 $("add").onclick=()=>{if($("items").children.length<9)itemRow();};
 $("confirm").onsubmit=e=>{e.preventDefault();action(async()=>{
  const items=[...$("items").children].map(row=>({id:row.querySelector("select").value,qty:row.querySelector("input").valueAsNumber}));

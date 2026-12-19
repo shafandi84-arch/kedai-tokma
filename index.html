@@ -1113,7 +1113,8 @@
         box.style.display="none";box.style.marginTop="12px";
         const hint=document.createElement("p");hint.textContent="Masukkan kuantiti setiap menu. 0 bermaksud tidak ditempah. Nama dan alamat (jika diisi) hanya dilihat admin ketika menunggu keputusan.";
         const rows=document.createElement("div");
-        const inputs=menuItems.map(item=>{
+        const bookingMenu=[...menuItems,{id:"roti-jala-kari-ayam",title:"Roti Jala + Kari Ayam (pax)"}];
+        const inputs=bookingMenu.map(item=>{
             const label=document.createElement("label");label.style.display="block";label.style.margin="6px 0";label.textContent=item.title+" ";
             const q=document.createElement("input");Object.assign(q,{type:"number",min:0,max:9999,step:1,value:"0"});
             q.style.width="5em";label.append(q);rows.append(label);return {id:item.id,q};
@@ -1150,7 +1151,7 @@
             const houseVal = bookHouse.value.trim();
             const roadVal = bookRoad.value.trim();
             const same=received?.date===dateVal&&received?.time===timeVal&&received?.customer.name===nameVal&&received?.customer.house===houseVal&&received?.customer.road===roadVal&&JSON.stringify(received?.items)===JSON.stringify(inputs.filter(x=>x.q.valueAsNumber>0).map(x=>({id:x.id,qty:x.q.valueAsNumber})));
-            const orderVal = same ? received.items.map(x=>x.qty+' × '+menuItems.find(m=>m.id===x.id).title).join(', ') : document.getElementById('bookOrder').value.trim();
+            const orderVal = same ? received.items.map(x=>x.qty+' × '+bookingMenu.find(m=>m.id===x.id).title).join(', ') : document.getElementById('bookOrder').value.trim();
             if (!dateVal || !orderVal) {
                 alert('Sila isi Tarikh dan Order apa terlebih dahulu.');
                 return;
