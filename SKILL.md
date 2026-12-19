@@ -24,3 +24,4 @@ Edit array `tempahan` dan `kalendarBulan` dalam index.html.
 
 ## 4. Nota PowerShell
 Sentiasa guna single-quoted here-string `@' ... '@` supaya `${...}` JS tidak dipadam PowerShell.
+.
