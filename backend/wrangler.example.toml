@@ -1,0 +1,10 @@
+name = "kedai-tokma-api"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+[vars]
+ALLOWED_ORIGINS = "https://REPLACE_WITH_ACTUAL_SHOP_HOST"
+[[d1_databases]]
+binding = "DB"
+database_name = "kedai-tokma"
+database_id = "REPLACE_WITH_PRIVATE_D1_ID"
+migrations_dir = "migrations"

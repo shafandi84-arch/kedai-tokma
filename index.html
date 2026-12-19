@@ -271,7 +271,7 @@
             <div class="card-body">
                 <h3>📅 Kalendar Tempahan Tokma</h3>
                 <div class="price" id="calMonthTitle">Disember 2026</div>
-                <div class="open-note">Tarikh lain masih OPEN!</div>
+                <div class="open-note" id="calNote">Tempahan disahkan TokMa</div><div class="checkout-fields"><label for="orderMonth">Bulan</label><input id="orderMonth" type="month" /></div>
                 <div id="calBookingList" class="cart-list"></div>
                 <div class="booking-section-title">Borang Tempahan Baharu</div>
                 <div class="checkout-fields">
@@ -296,6 +296,7 @@
         </div>
     </div>
 
+    <script src="./tokma-config.js"></script>
     <script type="module">
         import * as THREE from 'three';
         import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -640,8 +641,10 @@
         shop.add(menuBoard);
 
         // Papan Kalendar Tempahan Tokma (Dinding Kanan)
-        const kalendarBulan = 'Disember 2026';
-        const tempahan = [
+        let kalendarBulan = 'Disember 2026';
+        let activeMonth = '2026-12';
+        const apiBase = window.TOKMA_API_URL || '';
+        let tempahan = [
             { day: 22, date: '22.12.2026', time: '7:45 AM', item: 'Bihun Goreng Kanak-Kanak', pax: '20 pax' },
             { day: 24, date: '24.12.2026', time: '8:00 AM', item: 'Nasi Lemak', pax: '20 pax' }
         ];
@@ -649,6 +652,7 @@
         const calCanvas = document.createElement('canvas');
         calCanvas.width = 768; calCanvas.height = 512;
         const cCtx = calCanvas.getContext('2d');
+        function paintCalendar() {
         cCtx.fillStyle = '#1b241f'; cCtx.fillRect(0, 0, 768, 512);
         cCtx.strokeStyle = '#d4af37'; cCtx.lineWidth = 10; cCtx.strokeRect(14, 14, 740, 484);
         cCtx.fillStyle = '#f3d27a'; cCtx.font = 'bold 34px Georgia, serif'; cCtx.textAlign = 'center';
@@ -658,8 +662,9 @@
         cCtx.font = 'bold 18px sans-serif'; cCtx.fillStyle = '#8ce99a';
         for (let i = 0; i < 7; i++) cCtx.fillText(daysHeader[i], 88 + i * 98, 102);
 
-        const startDay = 2; // 1 Disember 2026 = Selasa
-        const totalDays = 31;
+        const [year, month] = activeMonth.split('-').map(Number);
+        const startDay = new Date(Date.UTC(year,month-1,1)).getUTCDay();
+        const totalDays = new Date(Date.UTC(year,month,0)).getUTCDate();
         const bookedDays = new Set(tempahan.map(t => t.day));
         for (let d = 1; d <= totalDays; d++) {
             const idx = startDay + (d - 1);
@@ -679,12 +684,14 @@
         }
 
         cCtx.fillStyle = '#f3d27a'; cCtx.font = 'bold 19px sans-serif'; cCtx.textAlign = 'left';
-        tempahan.forEach((t, i) => {
-            cCtx.fillText('• ' + t.day + ' Dis (' + t.time + '): ' + t.pax + ' ' + t.item, 48, 424 + i * 30);
+        tempahan.slice(0,2).forEach((t, i) => {
+            cCtx.fillText('• ' + t.day + ' (' + t.time + '): ' + t.item, 48, 465 + i * 21, 495);
         });
         cCtx.fillStyle = '#b8aa99'; cCtx.font = 'italic 16px sans-serif'; cCtx.textAlign = 'right';
         cCtx.fillText('Klik papan untuk detail', 722, 480);
 
+        }
+        paintCalendar();
         const calTex = new THREE.CanvasTexture(calCanvas); calTex.colorSpace = THREE.SRGBColorSpace;
         const calFrame = new THREE.Mesh(new THREE.BoxGeometry(2.85, 1.92, 0.08), tMat);
         const calFace = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 1.8), new THREE.MeshStandardMaterial({ map: calTex, roughness: 0.75 }));
@@ -785,7 +792,7 @@
             pctx.textAlign = 'center';
             pctx.textBaseline = 'middle';
             pctx.fillStyle = isOut ? '#ffffff' : '#8ce99a';
-            pctx.fillText(isOut ? 'HABIS' : 'RM ' + item.unitPrice.toFixed(2), 128, 43);
+            pctx.fillText(isOut ? 'HABIS' : (Number.isInteger(item.stockCount) ? 'BAKI ' + item.stockCount : apiBase ? 'STOK —' : 'RM ' + item.unitPrice.toFixed(2)), 128, 43);
 
             const pTex = new THREE.CanvasTexture(pc);
             pTex.colorSpace = THREE.SRGBColorSpace;
@@ -973,7 +980,10 @@
             cartList.querySelectorAll('.mini-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const i = parseInt(btn.dataset.idx);
-                    if (btn.dataset.act === 'inc') cart[i].qty++;
+                    if (btn.dataset.act === 'inc') {
+                        if (!canAdd(cart[i].id,cart[i].qty+1)) { alert('Baki stok tidak mencukupi atau belum tersedia.'); return; }
+                        cart[i].qty++;
+                    }
                     else { cart[i].qty--; if (cart[i].qty <= 0) cart.splice(i, 1); }
                     updateBadge();
                     renderCart();
@@ -982,19 +992,72 @@
         }
 
         function renderCalBookings() {
-            calBookingList.innerHTML = '';
-            tempahan.forEach(t => {
-                const row = document.createElement('div');
-                row.className = 'cart-item';
-                row.innerHTML = `
-                    <div class="cart-item-info">
-                        <b>${t.date} • ${t.time}</b>
-                        <span>${t.pax} — ${t.item}</span>
-                    </div>
-                `;
-                calBookingList.appendChild(row);
-            });
+            calBookingList.replaceChildren();
+            if (!tempahan.length) calBookingList.textContent = 'Tiada tempahan disahkan untuk bulan ini.';
+            for(const t of tempahan){
+                const row=document.createElement('div'), info=document.createElement('div');
+                row.className='cart-item';info.className='cart-item-info';
+                const heading=document.createElement('b'), menu=document.createElement('span');
+                heading.textContent=t.date+' • '+t.time;
+                menu.textContent=t.item;
+                info.append(heading,menu);row.append(info);calBookingList.append(row);
+            }
         }
+        const picker=document.getElementById('orderMonth'), calNote=document.getElementById('calNote');
+        picker.value=apiBase ? new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kuala_Lumpur',year:'numeric',month:'2-digit'}).format(new Date()).slice(0,7) : activeMonth;
+        picker.hidden=!apiBase;
+        let stockReady=false, readVersion=0;
+        function canAdd(id,qty){
+            const item=menuItems.find(x=>x.id===id);
+            return !!item && (!apiBase ? !item.soldOut : stockReady && Number.isInteger(item.stockCount) && qty<=item.stockCount);
+        }
+        function refreshProduct(){
+            if(!currentItem) return;
+            const unavailable = apiBase && (!stockReady || !Number.isInteger(currentItem.stockCount));
+            mPrice.textContent=currentItem.soldOut?'HABIS':unavailable?'Stok belum tersedia':apiBase?'Baki '+currentItem.stockCount:currentItem.priceLabel;
+            mImg.style.opacity=currentItem.soldOut?'0.5':'1';
+            mImg.style.filter=currentItem.soldOut?'grayscale(65%)':'none';
+            addCartBtn.disabled=unavailable||currentItem.soldOut;
+            qtyMinusBtn.disabled=addCartBtn.disabled;
+            qtyPlusBtn.disabled=addCartBtn.disabled;
+            addCartBtn.textContent=currentItem.soldOut?'HABIS':unavailable?'Stok belum tersedia':'+ Tambah ke Troli';
+        }
+        async function syncStore(){
+            if(!apiBase)return true;
+            const version=++readVersion, month=picker.value||activeMonth;
+            try{
+                const r=await fetch(apiBase+'/api/public?month='+encodeURIComponent(month),{cache:'no-store'});
+                if(!r.ok)throw Error('fetch');
+                const data=await r.json();
+                if(version!==readVersion)return false;
+                if(!data.stock||!Array.isArray(data.bookings))throw Error('invalid');
+                stockReady=true;
+                for(let i=0;i<menuItems.length;i++){
+                    const item=menuItems[i], count=data.stock[item.id];
+                    const next=Number.isInteger(count)&&count>=0?count:null;
+                    if(item.stockCount===next)continue;
+                    item.stockCount=next;item.soldOut=next===0;
+                    const sprite=sprites[i*2],old=sprites[i*2+1];
+                    sprite.material.opacity=item.soldOut?0.38:1;
+                    sprite.material.color.setHex(item.soldOut?0x999999:0xffffff);
+                    const tag=createPriceTagSprite(item);
+                    scene.remove(old);old.material.map.dispose();old.material.dispose();
+                    scene.add(tag);sprites[i*2+1]=tag;
+                }
+                activeMonth=month;
+                kalendarBulan=new Intl.DateTimeFormat('ms-MY',{timeZone:'UTC',month:'long',year:'numeric'}).format(new Date(month+'-01T00:00:00Z'));
+                tempahan=data.bookings.map(b=>({day:Number(b.date.slice(8)),date:b.date.split('-').reverse().join('.'),time:b.time,item:b.menu.join(' + ')}));
+                document.getElementById('calMonthTitle').textContent=kalendarBulan;
+                calNote.textContent='Tempahan disahkan TokMa';
+                paintCalendar();calTex.needsUpdate=true;renderCalBookings();refreshProduct();
+                return true;
+            }catch{
+                if(version===readVersion){stockReady=false;calNote.textContent='Tak dapat kemas kini kalendar. Cuba lagi.';refreshProduct();}
+                return false;
+            }
+        }
+        picker.addEventListener('change',syncStore);
+
 
         const raycaster = new THREE.Raycaster();
         const pointer = new THREE.Vector2();
@@ -1007,7 +1070,7 @@
             raycaster.setFromCamera(pointer, camera);
 
             const hitCal = raycaster.intersectObject(calBoard, true);
-            if (hitCal.length > 0) { clearKeys(); loadCustomerInfo(); renderCalBookings(); calModal.style.display = 'flex'; return; }
+            if (hitCal.length > 0) { clearKeys(); loadCustomerInfo(); renderCalBookings(); calModal.style.display = 'flex'; syncStore(); return; }
 
             const hitCashier = raycaster.intersectObject(cashier, true);
             if (hitCashier.length > 0) { clearKeys(); loadCustomerInfo(); renderCart(); cartModal.style.display = 'flex'; return; }
@@ -1020,23 +1083,7 @@
                 mImg.src = currentItem.detail;
                 mImg.alt = currentItem.title;
                 mTitle.textContent = currentItem.title;
-                if (currentItem.soldOut) {
-                    mPrice.innerHTML = `${currentItem.priceLabel} <span class="sold-out-pill">HABIS</span>`;
-                    mImg.style.opacity = '0.5';
-                    mImg.style.filter = 'grayscale(65%)';
-                    addCartBtn.disabled = true;
-                    qtyMinusBtn.disabled = true;
-                    qtyPlusBtn.disabled = true;
-                    addCartBtn.textContent = 'HABIS';
-                } else {
-                    mPrice.textContent = currentItem.priceLabel;
-                    mImg.style.opacity = '1';
-                    mImg.style.filter = 'none';
-                    addCartBtn.disabled = false;
-                    qtyMinusBtn.disabled = false;
-                    qtyPlusBtn.disabled = false;
-                    addCartBtn.textContent = '+ Tambah ke Troli';
-                }
+                refreshProduct();
                 mDesc.textContent = currentItem.desc;
                 mQtyVal.textContent = currentQty;
                 menuModal.style.display = 'flex';
@@ -1044,10 +1091,11 @@
         });
 
         qtyMinusBtn.addEventListener('click', () => { if (currentQty > 1) { currentQty--; mQtyVal.textContent = currentQty; } });
-        qtyPlusBtn.addEventListener('click', () => { currentQty++; mQtyVal.textContent = currentQty; });
+        qtyPlusBtn.addEventListener('click', () => { const existing=cart.find(i=>i.id===currentItem.id); if(!canAdd(currentItem.id,(existing?.qty||0)+currentQty+1)) return; currentQty++; mQtyVal.textContent = currentQty; });
         addCartBtn.addEventListener('click', () => {
             if (!currentItem || currentItem.soldOut) return;
             const existing = cart.find(i => i.id === currentItem.id);
+            if (!canAdd(currentItem.id,(existing?.qty||0)+currentQty)) { alert('Baki stok tidak mencukupi atau belum tersedia.'); return; }
             if (existing) existing.qty += currentQty;
             else cart.push({ ...currentItem, qty: currentQty });
             updateBadge();
@@ -1081,6 +1129,7 @@
         });
         document.getElementById('waCheckoutBtn').addEventListener('click', () => {
             if (cart.length === 0) return;
+            if(cart.some(item=>!canAdd(item.id,item.qty))){alert('Baki stok telah berubah. Semak kuantiti dalam troli.');syncStore();return;}
             saveCustomerInfo('cart');
             const nameVal = custName.value.trim();
             const houseVal = custHouse.value.trim();
@@ -1100,6 +1149,7 @@
             window.open('https://wa.me/60132027884?text=' + encodeURIComponent(msg), '_blank');
         });
 
+        if(apiBase){syncStore();setInterval(()=>{if(!document.hidden)syncStore();},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncStore();});}
         window.addEventListener('resize', () => {
             camera.aspect = window.innerWidth / window.innerHeight;
             camera.updateProjectionMatrix();

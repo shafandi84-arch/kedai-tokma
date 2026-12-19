@@ -1,0 +1,11 @@
+<!doctype html><html lang="ms"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Kedai TokMa</title><style>
+:root{color-scheme:dark;font:16px system-ui;background:#211813;color:#fff2da}body{max-width:720px;margin:auto;padding:20px}section{margin:16px 0;padding:16px;background:#30231b;border:1px solid #765335;border-radius:14px}h1,h2{color:#f3d27a}h2{margin:0 0 12px;font-size:1.2em}form{margin:12px 0}label{display:block}input,select,button{font:inherit;padding:9px;border-radius:8px;border:1px solid #926d47;background:#211a16;color:inherit;max-width:100%;box-sizing:border-box}button{background:#f3d27a;color:#211813;font-weight:700;cursor:pointer}button:disabled{opacity:.55}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.row span{flex:1}input[type=number]{width:6em}.muted{color:#dcc6a9}#status{min-height:1.5em}#panel[hidden]{display:none}#orders li{margin-bottom:9px}#key{width:min(100%,27em)}
+</style><main><h1>Kedai TokMa · Admin</h1><form id="login"><label for="key">Kod admin</label><div class="row"><input type="password" id="key" autocomplete="off" required><button>Masuk</button></div></form>
+<p id="status" role="status"></p><div id="panel" hidden>
+<button id="logout" type="button">Keluar</button>
+<section><h2>Baki stok</h2><p class="muted">Ikut unit jualan: contoh 1 set pulut inti = 2 biji. Baki 0 dipaparkan HABIS.</p><div id="stock"></div></section>
+<section><h2>Sahkan order WhatsApp</h2><p class="muted">Rekod hanya order yang betul-betul diterima. Kalendar awam tunjuk tarikh, masa dan nama menu sahaja.</p><form id="confirm"><div class="row"><label>Tarikh <input required type="date" id="date"></label><label>Masa <input required type="time" id="time"></label></div><div id="items"></div><div class="row"><button id="add" type="button">Tambah menu</button><button>Sahkan order</button></div></form></section>
+<section><h2>Rekod order</h2><button id="download" type="button">Muat turun CSV terkini</button><ul id="orders"></ul></section>
+</div></main>
+<script src="../tokma-config.js"></script><script src="./admin.js" defer></script></html>

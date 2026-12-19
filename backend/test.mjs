@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import worker from './worker.mjs';
+const db=new DatabaseSync(':memory:');
+db.exec(readFileSync(new URL('./migrations/0001_kedai_tokma.sql',import.meta.url),'utf8'));
+const DB={prepare(sql){const s=db.prepare(sql);function wrap(args){return{bind(...b){return wrap(b)},async all(){return {results:s.all(...args)}},async first(){return s.get(...args)},async run(){return{meta:s.run(...args)}}};}return wrap([]);},batch(p){return Promise.all(p.map(x=>x.all()));}};
+const ADMIN_TOKEN='ab'.repeat(32),origin='https://tokma.example';
+const env={DB,ADMIN_TOKEN,ALLOWED_ORIGINS:origin};
+async function q(path,{token,body,o=origin}={}){
+ return worker.fetch(new Request('https://api.example/api/'+path,{headers:{Origin:o,...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{})},...(body?{method:'POST',body:JSON.stringify(body)}:{})}),env);
+}
+const admin=(path,body)=>q('admin/'+path,{token:ADMIN_TOKEN,body});
+const state=async()=> (await q('public?month=2026-12')).json();
+assert.equal((await q('admin/orders.csv')).status,401);
+assert.equal((await q('admin/state',{token:'cd'.repeat(32)})).status,401);
+assert.equal((await q('public',{o:'https://other.example'})).status,403);
+assert.equal((await state()).bookings.length,2);
+assert.equal((await admin('stock',{item:'nasi-lemak',qty:-1})).status,400);
+assert.equal((await admin('stock',{item:'nasi-lemak',qty:10})).status,200);
+assert.equal((await state()).stock['nasi-lemak'],10);
+assert.equal((await admin('stock',{item:'nasi-lemak',qty:0})).status,200);
+assert.equal((await state()).stock['nasi-lemak'],0);
+const order={id:'99999999-9999-4000-8000-999999999999',date:'2026-12-29',time:'09:30',items:[{id:'nasi-lemak',qty:2},{id:'sardin-roll',qty:4}]};
+assert.equal((await admin('confirm',{...order,date:'2026-02-31'})).status,400);
+assert.equal((await admin('confirm',order)).status,200);
+assert.equal((await admin('confirm',order)).status,200);
+assert.equal((await admin('confirm',{...order,time:'10:00'})).status,409);
+const booked=(await state()).bookings.find(x=>x.date===order.date);
+assert.deepEqual(booked,{date:order.date,time:order.time,menu:['Nasi Lemak Biasa','Sardin Roll Tokma']});
+const csv=await(await admin('orders.csv')).text();
+assert.equal(csv.split('\n').filter(x=>x.includes(order.id)).length,2);
+assert.match(csv,/"Sardin Roll Tokma","4","confirmed"/);
+assert.equal((await admin('cancel',{id:order.id})).status,200);
+assert.equal((await state()).bookings.some(x=>x.date===order.date),false);
+assert.match(await(await admin('orders.csv')).text(),/"Sardin Roll Tokma","4","cancelled"/);
+assert.equal((await q('public')).status,200);
+console.log('PASS: 18 checks for authorization, origin, stock zero, two legacy slots, confirmation, retry, CSV, cancellation and public-field minimization.');
