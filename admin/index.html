@@ -4,7 +4,7 @@
 </style><main><h1>Kedai TokMa · Admin</h1><form id="login"><label for="key">Kod admin</label><div class="row"><input type="password" id="key" autocomplete="off" required><button>Masuk</button></div></form>
 <p id="status" role="status"></p><div id="panel" hidden>
 <button id="logout" type="button">Keluar</button>
-<section><h2>Baki stok</h2><p class="muted">Ikut unit jualan: contoh 1 set pulut inti = 2 biji. Baki 0 dipaparkan HABIS.</p><div id="stock"></div></section>
+<section><h2>Tempahan menunggu <span id="pendingCount"></span></h2><p class="muted">Semak dan catat butiran penghantaran sebelum sahkan. Butiran pelanggan dipadam daripada panel selepas keputusan.</p><button id="refreshPending" type="button">Muat semula</button><ul id="pending"></ul></section><section><h2>Baki stok</h2><p class="muted">Ikut unit jualan: contoh 1 set pulut inti = 2 biji. Baki 0 dipaparkan HABIS.</p><div id="stock"></div></section>
 <section><h2>Sahkan order WhatsApp</h2><p class="muted">Rekod hanya order yang betul-betul diterima. Kalendar awam tunjuk tarikh, masa dan nama menu sahaja.</p><form id="confirm"><div class="row"><label>Tarikh <input required type="date" id="date"></label><label>Masa <input required type="time" id="time"></label></div><div id="items"></div><div class="row"><button id="add" type="button">Tambah menu</button><button>Sahkan order</button></div></form></section>
 <section><h2>Rekod order</h2><button id="download" type="button">Muat turun CSV terkini</button><ul id="orders"></ul></section>
 </div></main>

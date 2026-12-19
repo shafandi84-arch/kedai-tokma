@@ -17,7 +17,25 @@ function itemRow(){
  const remove=node("button","Buang");remove.type="button";remove.onclick=()=>{if($("items").children.length>1)row.remove();};
  row.append(select,n,remove);$("items").append(row);
 }
+async function loadPending(){
+ const {pending}=await call("pending");
+ const el=$("pending"); el.replaceChildren();$("pendingCount").textContent="("+pending.length+")";
+ if(!pending.length)el.append(node("li","Tiada tempahan menunggu."));
+ for(const o of pending){
+  const li=node("li");
+  li.append(node("b",o.date+" · "+o.time),node("p",o.items.map(x=>x.qty+" × "+x.name).join(", ")),node("p",[o.customer.name,o.customer.house,o.customer.road].filter(Boolean).join(" · ")),node("small","Rujukan: "+o.id));
+  const row=node("div");row.className="row";
+  for(const [path,label] of [["approve","Sahkan"],["reject","Tolak"]]){
+   const b=node("button",label);b.type="button";
+   b.onclick=()=>action(async()=>{if(!window.confirm(label+" tempahan ini? Butiran pelanggan tidak disimpan selepas keputusan."))return;await call(path,{id:o.id});await load();status(path==="approve"?"Tempahan disahkan. Kalendar dan CSV dikemas kini.":"Tempahan ditolak.");});
+   row.append(b);
+  }
+  li.append(row);el.append(li);
+ }
+}
+$("refreshPending").onclick=()=>action(loadPending);
 async function load(){
+ await loadPending();
  const data=await call("state");menu=data.menu;
  const stock=$("stock");stock.replaceChildren();
  for(const [id,name] of Object.entries(menu)){
@@ -34,7 +52,7 @@ async function load(){
  if(!data.orders.length)orders.append(node("li","Belum ada tempahan."));
 }
 $("login").onsubmit=e=>{e.preventDefault();action(async()=>{key=$("key").value.trim();try{await load();}catch(e){key="";throw e;}$("key").value="";$("login").hidden=true;$("panel").hidden=false;if(!$("items").children.length)itemRow();status("Dah masuk.");});};
-$("logout").onclick=()=>{key="";menu={};draftId=null;draftSignature="";$("confirm").reset();for(const id of ["items","orders","stock"])$(id).replaceChildren();$("panel").hidden=true;$("login").hidden=false;status("Dah keluar.");};
+$("logout").onclick=()=>{key="";menu={};draftId=null;draftSignature="";$("confirm").reset();for(const id of ["items","orders","stock","pending"])$(id).replaceChildren();$("panel").hidden=true;$("login").hidden=false;status("Dah keluar.");};
 $("add").onclick=()=>{if($("items").children.length<9)itemRow();};
 $("confirm").onsubmit=e=>{e.preventDefault();action(async()=>{
  const items=[...$("items").children].map(row=>({id:row.querySelector("select").value,qty:row.querySelector("input").valueAsNumber}));
@@ -46,3 +64,4 @@ $("confirm").onsubmit=e=>{e.preventDefault();action(async()=>{
  try{await load();}catch{status("Order dah disimpan. Muat semula halaman untuk lihat senarai.");}
  });};
 $("download").onclick=()=>action(async()=>{const b=await call("orders.csv");const url=URL.createObjectURL(b);const a=node("a");a.href=url;a.download="Kedai_TokMa_Orders.csv";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);status("CSV terkini dimuat turun.");});
+

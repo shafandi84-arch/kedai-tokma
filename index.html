@@ -289,7 +289,8 @@
                     <textarea id="bookOrder" rows="2" placeholder="cth: 20 pax Nasi Lemak"></textarea>
                 </div>
                 <div class="btn-group" style="margin-top: 12px;">
-                    <button id="waBookingBtn" class="btn-order">Hantar Tempahan</button>
+                    <button id="waBookingBtn" class="btn-order">Hantar ke WhatsApp</button>
+                    <button id="panelBookingBtn" class="btn-order" hidden>Hantar ke Panel Admin</button>
                     <button class="btn-close" id="closeCalBtn">Tutup</button>
                 </div>
             </div>
@@ -1106,6 +1107,41 @@
         document.getElementById('cartFab').addEventListener('click', () => { clearKeys(); loadCustomerInfo(); renderCart(); cartModal.style.display = 'flex'; });
         document.getElementById('closeCartBtn').addEventListener('click', () => { cartModal.style.display = 'none'; });
         document.getElementById('closeCalBtn').addEventListener('click', () => { calModal.style.display = 'none'; });
+        const panelBtn=document.getElementById("panelBookingBtn");
+        const box=document.createElement("form");
+        const message=document.createElement("p");message.setAttribute("role","status");
+        box.style.display="none";box.style.marginTop="12px";
+        const hint=document.createElement("p");hint.textContent="Masukkan kuantiti setiap menu. 0 bermaksud tidak ditempah. Nama dan alamat (jika diisi) hanya dilihat admin ketika menunggu keputusan.";
+        const rows=document.createElement("div");
+        const inputs=menuItems.map(item=>{
+            const label=document.createElement("label");label.style.display="block";label.style.margin="6px 0";label.textContent=item.title+" ";
+            const q=document.createElement("input");Object.assign(q,{type:"number",min:0,max:9999,step:1,value:"0"});
+            q.style.width="5em";label.append(q);rows.append(label);return {id:item.id,q};
+        });
+        const submit=document.createElement("button");submit.type="submit";submit.className="btn-order";submit.textContent="Sahkan penghantaran";
+        box.append(hint,rows,submit,message);panelBtn.closest(".btn-group").after(box);
+        panelBtn.hidden=!apiBase;
+        if(!apiBase)panelBtn.style.display="none";
+        let pSignature="",pId=null,received=null;
+        panelBtn.onclick=()=>{box.style.display=box.style.display==="none"?"block":"none";};
+        box.onsubmit=async e=>{
+            e.preventDefault();if(submit.disabled||!apiBase)return;
+            const date=document.getElementById("bookDate").value,time=document.getElementById("bookTime").value;
+            const customer={name:bookName.value.trim(),house:bookHouse.value.trim(),road:bookRoad.value.trim()};
+            const items=inputs.filter(x=>x.q.valueAsNumber>0).map(x=>({id:x.id,qty:x.q.valueAsNumber}));
+            if(!date||!time||!customer.name||!items.length){message.textContent="Isi nama, tarikh, masa dan kuantiti sekurang-kurangnya satu menu.";return;}
+            const sig=JSON.stringify({date,time,customer,items});
+            if(sig!==pSignature||!pId){pSignature=sig;pId=crypto.randomUUID();}
+            submit.disabled=true;message.textContent="Sedang hantar…";
+            try{
+                const r=await fetch(apiBase+"/api/request",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:pId,date,time,customer,items})});
+                const data=await r.json();
+                if(!r.ok||!data.received)throw new Error(data.error||"Tempahan belum diterima.");
+                received={id:data.id,date,time,customer,items};
+                message.textContent="Dah dihantar. Menunggu semakan TokMa. Rujukan: "+data.id;
+            }catch(e){message.textContent=e.message+" Cuba lagi atau guna WhatsApp.";}
+            finally{submit.disabled=false;}
+        };
         document.getElementById('waBookingBtn').addEventListener('click', () => {
             saveCustomerInfo('book');
             const dateVal = document.getElementById('bookDate').value;
@@ -1113,7 +1149,8 @@
             const nameVal = bookName.value.trim();
             const houseVal = bookHouse.value.trim();
             const roadVal = bookRoad.value.trim();
-            const orderVal = document.getElementById('bookOrder').value.trim();
+            const same=received?.date===dateVal&&received?.time===timeVal&&received?.customer.name===nameVal&&received?.customer.house===houseVal&&received?.customer.road===roadVal&&JSON.stringify(received?.items)===JSON.stringify(inputs.filter(x=>x.q.valueAsNumber>0).map(x=>({id:x.id,qty:x.q.valueAsNumber})));
+            const orderVal = same ? received.items.map(x=>x.qty+' × '+menuItems.find(m=>m.id===x.id).title).join(', ') : document.getElementById('bookOrder').value.trim();
             if (!dateVal || !orderVal) {
                 alert('Sila isi Tarikh dan Order apa terlebih dahulu.');
                 return;
@@ -1125,6 +1162,7 @@
             if (houseVal) msg += `No Rumah: ${houseVal}\n`;
             if (roadVal) msg += `No Jalan: ${roadVal}\n`;
             msg += `Order: ${orderVal}`;
+            if(same)msg += `\nRujukan panel: ${received.id}`;
             window.open('https://wa.me/60132027884?text=' + encodeURIComponent(msg), '_blank');
         });
         document.getElementById('waCheckoutBtn').addEventListener('click', () => {
@@ -1175,5 +1213,6 @@
     </script>
 </body>
 </html>
+
 
 

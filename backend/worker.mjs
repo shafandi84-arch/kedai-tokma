@@ -46,11 +46,39 @@ export default {async fetch(req,env){
    const [s,o]=await db.batch([db.prepare("SELECT item_id,qty FROM stock"),db.prepare("SELECT date,time,items FROM orders WHERE status='confirmed' AND date LIKE ? ORDER BY date,time").bind(month+"-%")]);
    return reply({stock:Object.fromEntries(s.results.map(x=>[x.item_id,x.qty])),bookings:o.results.map(x=>({date:x.date,time:x.time,menu:JSON.parse(x.items).map(l=>l.name)}))});
   }
+  if(p==="/api/request"&&method==="POST"){
+   if(!origin||!allowed.includes(origin)||!/^application\/json(?:;|$)/i.test(req.headers.get("content-type")||""))return reply({error:"Permintaan tidak dibenarkan."},403);
+   const reader=req.body?.getReader(), chunks=[];let size=0;
+   if(!reader)return reply({error:"Tempahan kosong."},400);
+   for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>8192){await reader.cancel();return reply({error:"Data terlalu besar."},413);}chunks.push(value);}
+   const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+   let b;try{b=JSON.parse(new TextDecoder().decode(bytes));}catch{return reply({error:"Data tidak sah."},400);}
+   const items=cleanItems(b?.items);
+   if(!uuid(b?.id)||!validDate(b?.date)||!validTime(b?.time)||!items)return reply({error:"Semak tarikh, masa dan menu."},400);
+   const customer={};
+   for(const [k,m] of Object.entries({name:100,house:40,road:80})){
+    const v=b.customer?.[k]??"";
+    if(typeof v!=="string"||v.length>m||/[\x00-\x1f\x7f]/.test(v))return reply({error:"Butiran pelanggan tidak sah."},400);
+    customer[k]=v.trim();
+   }
+   if(!customer.name)return reply({error:"Isi nama untuk tempahan panel."},400);
+   const detail=JSON.stringify(items), contact=JSON.stringify(customer), now=new Date(), iso=now.toISOString();
+   const h=new Date(+now-3600000).toISOString();
+   await db.prepare("INSERT INTO pending_requests(id,date,time,items,customer,created_at) SELECT ?,?,?,?,?,? WHERE (SELECT count(*) FROM pending_requests WHERE status='pending')<200 AND (SELECT count(*) FROM pending_requests WHERE created_at>=?)<50 ON CONFLICT(id) DO NOTHING").bind(b.id,b.date,b.time,detail,contact,iso,h).run();
+   const row=await db.prepare("SELECT id,date,time,items,customer,status FROM pending_requests WHERE id=?").bind(b.id).first();
+   if(!row)return reply({error:"Panel sedang sibuk. Cuba kemudian atau guna WhatsApp."},429);
+   if(row.date!==b.date||row.time!==b.time||row.items!==detail||(row.status==="pending"&&row.customer!==contact))return reply({error:"Rujukan ini sudah digunakan."},409);
+   return reply({id:row.id,received:true});
+  }
   if(!p.startsWith("/api/admin/"))return reply({error:"Tidak dijumpai."},404);
   if(!await admin(req,env))return reply({error:"Kod admin salah atau belum disediakan."},401);
   if(p==="/api/admin/state"&&method==="GET"){
    const [s,o]=await db.batch([db.prepare("SELECT item_id,qty FROM stock"),db.prepare("SELECT id,date,time,items,status FROM orders ORDER BY created_at DESC LIMIT 100")]);
    return reply({menu:MENU,stock:Object.fromEntries(s.results.map(x=>[x.item_id,x.qty])),orders:o.results.map(x=>({...x,items:JSON.parse(x.items)}))});
+  }
+  if(p==="/api/admin/pending"&&method==="GET"){
+   const {results}=await db.prepare("SELECT id,date,time,items,customer,created_at FROM pending_requests WHERE status='pending' ORDER BY created_at,id LIMIT 200").all();
+   return reply({pending:results.map(r=>({...r,items:JSON.parse(r.items),customer:JSON.parse(r.customer)}))});
   }
   if(p==="/api/admin/orders.csv"&&method==="GET"){
    const r=await db.prepare("SELECT id,date,time,items,status,created_at FROM orders ORDER BY created_at,id").all();
@@ -60,6 +88,20 @@ export default {async fetch(req,env){
   const raw=await req.text();if(raw.length>8192)return reply({error:"Data terlalu besar."},413);
   let b;try{b=JSON.parse(raw)}catch{return reply({error:"Data tidak sah."},400);}
   if(!b||typeof b!=="object")return reply({error:"Data tidak sah."},400);
+  if(p==="/api/admin/approve"){
+   if(!uuid(b.id))return reply({error:"Rujukan tidak sah."},400);
+   await db.batch([
+    db.prepare("INSERT INTO orders(id,date,time,items,status,created_at) SELECT id,date,time,items,'confirmed',? FROM pending_requests WHERE id=? AND status='pending' ON CONFLICT(id) DO NOTHING").bind(new Date().toISOString(),b.id),
+    db.prepare("UPDATE pending_requests SET status='approved',customer='{}' WHERE id=? AND status='pending' AND EXISTS (SELECT 1 FROM orders o WHERE o.id=pending_requests.id AND o.date=pending_requests.date AND o.time=pending_requests.time AND o.items=pending_requests.items AND o.status='confirmed')").bind(b.id)
+   ]);
+   const row=await db.prepare("SELECT status FROM pending_requests WHERE id=?").bind(b.id).first();
+   return row?.status==="approved"?reply({ok:true}):reply({error:"Tempahan bukan dalam senarai menunggu."},409);
+  }
+  if(p==="/api/admin/reject"){
+   if(!uuid(b.id))return reply({error:"Rujukan tidak sah."},400);
+   const r=await db.prepare("UPDATE pending_requests SET status='rejected',customer='{}' WHERE id=? AND status='pending'").bind(b.id).run();
+   return r.meta.changes?reply({ok:true}):reply({error:"Tempahan bukan dalam senarai menunggu."},409);
+  }
   if(p==="/api/admin/stock"){
    if(!own(MENU,b.item)||!qty(b.qty,0))return reply({error:"Masukkan baki stok yang sah."},400);
    await db.prepare("INSERT INTO stock(item_id,qty) VALUES(?,?) ON CONFLICT(item_id) DO UPDATE SET qty=excluded.qty").bind(b.item,b.qty).run();
@@ -82,3 +124,4 @@ export default {async fetch(req,env){
   return reply({error:"Tidak dijumpai."},404);
  }catch{return reply({error:"Servis tergendala. Cuba lagi."},503);}
 }};
+
