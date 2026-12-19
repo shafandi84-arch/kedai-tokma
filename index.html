@@ -34,7 +34,7 @@
         .card {
             background: #1f1610; color: #f5eedc;
             border: 2px solid #d4af37; border-radius: 14px;
-            max-width: 380px; width: 100%; overflow: hidden;
+            max-width: 390px; width: 100%; max-height: 92vh; overflow-y: auto;
             box-shadow: 0 12px 32px rgba(0,0,0,0.6);
             text-align: center;
             animation: popIn 0.2s ease-out;
@@ -114,6 +114,91 @@
             display: flex; justify-content: space-between;
             font-size: 17px; font-weight: bold; color: #8ce99a; margin: 12px 0 16px;
         }
+        .open-note {
+            background: rgba(37, 211, 102, 0.16);
+            border: 1px solid #25d366;
+            color: #8ce99a;
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 13px;
+            font-weight: bold;
+            margin: 8px 0 10px;
+        }
+        .booking-section-title {
+            text-align: left;
+            color: #f3d27a;
+            font-size: 13.5px;
+            font-weight: bold;
+            margin: 12px 0 4px;
+        }
+        .checkout-fields label {
+            font-size: 12px;
+            color: #d8cebe;
+            margin-bottom: -4px;
+        }
+        .sold-out-pill {
+            display: inline-block;
+            background: #c92a2a;
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: bold;
+            padding: 3px 10px;
+            border-radius: 999px;
+            margin-left: 6px;
+            vertical-align: middle;
+        }
+        .btn-order:disabled {
+            background: #7a2323;
+            color: #f1d4d4;
+            cursor: not-allowed;
+            opacity: 0.9;
+        }
+        .qty-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        #quickViewBar {
+            position: fixed;
+            bottom: 20px;
+            left: 16px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            z-index: 90;
+            max-width: calc(100vw - 155px);
+            overflow-x: auto;
+            padding: 4px;
+            background: rgba(31, 22, 16, 0.78);
+            border: 1.5px solid #d4af37;
+            border-radius: 999px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+        #quickViewBar::-webkit-scrollbar { display: none; }
+        .qv-btn {
+            background: transparent;
+            color: #f5eedc;
+            border: none;
+            border-radius: 999px;
+            padding: 8px 12px;
+            font-size: 12.5px;
+            font-weight: bold;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: background 0.18s ease, color 0.18s ease;
+        }
+        .qv-btn:hover { background: rgba(212, 175, 55, 0.25); }
+        .qv-btn.active {
+            background: #d4af37;
+            color: #1f1610;
+        }
+        @media (max-width: 600px) {
+            #info { font-size: 11px; padding: 6px 10px; right: 12px; }
+            #quickViewBar { bottom: 16px; left: 10px; max-width: calc(100vw - 128px); }
+            .qv-btn { padding: 7px 10px; font-size: 11.5px; }
+            #cartFab { bottom: 16px; right: 10px; padding: 10px 14px; font-size: 13.5px; }
+        }
     </style>
     <script type="importmap">
         {
@@ -126,6 +211,13 @@
 </head>
 <body>
     <div id="info">Tap / Klik pada <b>makanan &amp; kuih</b> untuk tambah ke troli! | Guna <b>W A S D</b> atau <b>Arrow</b> untuk jalan</div>
+
+    <div id="quickViewBar">
+        <button class="qv-btn active" data-view="depan">Depan</button>
+        <button class="qv-btn" data-view="lauk">Lauk</button>
+        <button class="qv-btn" data-view="kuihPos">Kuih &amp; POS</button>
+        <button class="qv-btn" data-view="rakKalendar">Rak &amp; Kalendar</button>
+    </div>
 
     <button id="cartFab">🛒 Troli <span id="cartBadge">0</span></button>
 
@@ -179,8 +271,25 @@
             <div class="card-body">
                 <h3>📅 Kalendar Tempahan Tokma</h3>
                 <div class="price" id="calMonthTitle">Disember 2026</div>
+                <div class="open-note">Tarikh lain masih OPEN!</div>
                 <div id="calBookingList" class="cart-list"></div>
-                <div class="btn-group">
+                <div class="booking-section-title">Borang Tempahan Baharu</div>
+                <div class="checkout-fields">
+                    <label for="bookDate">Tarikh</label>
+                    <input type="date" id="bookDate" />
+                    <label for="bookTime">Pukul berapa</label>
+                    <input type="time" id="bookTime" />
+                    <label for="bookName">Nama</label>
+                    <input type="text" id="bookName" placeholder="Nama penuh" />
+                    <label for="bookHouse">No Rumah</label>
+                    <input type="text" id="bookHouse" placeholder="No Rumah (cth: No 12)" />
+                    <label for="bookRoad">No Jalan</label>
+                    <input type="text" id="bookRoad" placeholder="No Jalan (cth: Jalan 3)" />
+                    <label for="bookOrder">Order apa</label>
+                    <textarea id="bookOrder" rows="2" placeholder="cth: 20 pax Nasi Lemak"></textarea>
+                </div>
+                <div class="btn-group" style="margin-top: 12px;">
+                    <button id="waBookingBtn" class="btn-order">Hantar Tempahan</button>
                     <button class="btn-close" id="closeCalBtn">Tutup</button>
                 </div>
             </div>
@@ -200,17 +309,26 @@
 
         const renderer = new THREE.WebGLRenderer({ antialias: true });
         renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         document.body.appendChild(renderer.domElement);
 
-        scene.add(new THREE.AmbientLight(0xffffff, 0.75));
-        const sun = new THREE.DirectionalLight(0xfff5e0, 1.1);
+        scene.add(new THREE.AmbientLight(0xfff8ee, 0.42));
+        const sun = new THREE.DirectionalLight(0xfff2d6, 1.0);
         sun.position.set(6, 12, 8);
         sun.castShadow = true;
+        sun.shadow.mapSize.set(1024, 1024);
+        sun.shadow.camera.left = -8;
+        sun.shadow.camera.right = 8;
+        sun.shadow.camera.top = 8;
+        sun.shadow.camera.bottom = -8;
         scene.add(sun);
 
-        const insideLight = new THREE.PointLight(0xffe4b5, 14, 16);
-        insideLight.position.set(0, 3.8, -3);
+        const insideLight = new THREE.PointLight(0xffd394, 24, 18);
+        insideLight.position.set(0, 3.75, -3.2);
+        insideLight.castShadow = true;
+        insideLight.shadow.bias = -0.001;
         scene.add(insideLight);
 
         function createWoodCanvas(w, h, base, grain) {
@@ -232,26 +350,89 @@
             return c;
         }
 
-        // 2. Lot Kedai
+        function createFlutedWoodCanvas(w, h, base, dark, highlight, slatCount) {
+            const c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            const ctx = c.getContext('2d');
+            const slatW = w / slatCount;
+            for (let i = 0; i < slatCount; i++) {
+                const x = i * slatW;
+                const grad = ctx.createLinearGradient(x, 0, x + slatW, 0);
+                grad.addColorStop(0, dark);
+                grad.addColorStop(0.18, base);
+                grad.addColorStop(0.45, highlight);
+                grad.addColorStop(0.82, base);
+                grad.addColorStop(1, dark);
+                ctx.fillStyle = grad;
+                ctx.fillRect(x, 0, slatW + 0.5, h);
+                ctx.fillStyle = 'rgba(20, 10, 4, 0.45)';
+                ctx.fillRect(x, 0, Math.max(1.5, slatW * 0.1), h);
+            }
+            // Subtle vertical grain
+            for (let i = 0; i < 90; i++) {
+                const gx = Math.random() * w;
+                ctx.strokeStyle = dark;
+                ctx.globalAlpha = 0.06 + Math.random() * 0.08;
+                ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+            }
+            ctx.globalAlpha = 1;
+            return c;
+        }
+
+        function makeFlutedMat(repeatX) {
+            const tex = new THREE.CanvasTexture(createFlutedWoodCanvas(512, 256, '#6b4428', '#331e10', '#875b39', 16));
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.ClampToEdgeWrapping;
+            tex.repeat.set(repeatX, 1);
+            return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.72 });
+        }
+
+        // 2. Lot Kedai (Two-Tone Wainscoting Sage Gelap + Krim + Trim Emas + Skirting Gelap)
         const shop = new THREE.Group();
-        const wallMat = new THREE.MeshStandardMaterial({ color: 0xf2ece1, roughness: 0.9 });
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0xf4ede0, roughness: 0.9 });
+        const sageMat = new THREE.MeshStandardMaterial({ color: 0x354a3e, roughness: 0.85 });
+        const goldTrimMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.35, metalness: 0.55 });
+        const skirtMat = new THREE.MeshStandardMaterial({ color: 0x261a12, roughness: 0.75 });
 
         const floorIn = new THREE.Mesh(new THREE.PlaneGeometry(7, 8), new THREE.MeshStandardMaterial({ color: 0xe0d6c5, roughness: 0.7 }));
         floorIn.rotation.x = -Math.PI / 2; floorIn.position.set(0, 0, -4); floorIn.receiveShadow = true;
         shop.add(floorIn);
 
         const floorOut = new THREE.Mesh(new THREE.PlaneGeometry(11, 4), new THREE.MeshStandardMaterial({ color: 0xd0c9bd, roughness: 0.85 }));
-        floorOut.rotation.x = -Math.PI / 2; floorOut.position.set(0, -0.01, 2);
+        floorOut.rotation.x = -Math.PI / 2; floorOut.position.set(0, -0.01, 2); floorOut.receiveShadow = true;
         shop.add(floorOut);
 
-        const backWall = new THREE.Mesh(new THREE.BoxGeometry(7, 4.5, 0.3), wallMat); backWall.position.set(0, 2.25, -8);
-        const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 4.5, 8), wallMat); leftWall.position.set(-3.5, 2.25, -4);
-        const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 4.5, 8), wallMat); rightWall.position.set(3.5, 2.25, -4);
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(7, 4.5, 0.3), wallMat); backWall.position.set(0, 2.25, -8); backWall.receiveShadow = true;
+        const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 4.5, 8), wallMat); leftWall.position.set(-3.5, 2.25, -4); leftWall.receiveShadow = true;
+        const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 4.5, 8), wallMat); rightWall.position.set(3.5, 2.25, -4); rightWall.receiveShadow = true;
         const ceiling = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.3, 8.4), new THREE.MeshStandardMaterial({ color: 0x5c3d28, roughness: 0.85 })); ceiling.position.set(0, 4.65, -4);
-        const pL = new THREE.Mesh(new THREE.BoxGeometry(0.55, 4.8, 0.55), wallMat); pL.position.set(-3.5, 2.4, 0.1);
-        const pR = new THREE.Mesh(new THREE.BoxGeometry(0.55, 4.8, 0.55), wallMat); pR.position.set(3.5, 2.4, 0.1);
-        const header = new THREE.Mesh(new THREE.BoxGeometry(7.55, 1.35, 0.4), wallMat); header.position.set(0, 4.12, 0.1);
+        const pL = new THREE.Mesh(new THREE.BoxGeometry(0.55, 4.8, 0.55), wallMat); pL.position.set(-3.5, 2.4, 0.1); pL.castShadow = true; pL.receiveShadow = true;
+        const pR = new THREE.Mesh(new THREE.BoxGeometry(0.55, 4.8, 0.55), wallMat); pR.position.set(3.5, 2.4, 0.1); pR.castShadow = true; pR.receiveShadow = true;
+        const header = new THREE.Mesh(new THREE.BoxGeometry(7.55, 1.35, 0.4), wallMat); header.position.set(0, 4.12, 0.1); header.castShadow = true;
         shop.add(backWall, leftWall, rightWall, ceiling, pL, pR, header);
+
+        // Wainscoting two-tone (bawah hijau sage gelap, trim emas, skirting gelap)
+        const wBack = new THREE.Mesh(new THREE.BoxGeometry(6.72, 1.35, 0.02), sageMat); wBack.position.set(0, 0.675, -7.84); wBack.receiveShadow = true;
+        const wLeft = new THREE.Mesh(new THREE.BoxGeometry(0.02, 1.35, 7.85), sageMat); wLeft.position.set(-3.34, 0.675, -3.925); wLeft.receiveShadow = true;
+        const wRight = new THREE.Mesh(new THREE.BoxGeometry(0.02, 1.35, 7.85), sageMat); wRight.position.set(3.34, 0.675, -3.925); wRight.receiveShadow = true;
+
+        const gBack = new THREE.Mesh(new THREE.BoxGeometry(6.74, 0.06, 0.04), goldTrimMat); gBack.position.set(0, 1.36, -7.83);
+        const gLeft = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.06, 7.86), goldTrimMat); gLeft.position.set(-3.33, 1.36, -3.93);
+        const gRight = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.06, 7.86), goldTrimMat); gRight.position.set(3.33, 1.36, -3.93);
+
+        const sBack = new THREE.Mesh(new THREE.BoxGeometry(6.76, 0.16, 0.05), skirtMat); sBack.position.set(0, 0.08, -7.825);
+        const sLeft = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 7.88), skirtMat); sLeft.position.set(-3.325, 0.08, -3.94);
+        const sRight = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 7.88), skirtMat); sRight.position.set(3.325, 0.08, -3.94);
+
+        const pLBase = new THREE.Mesh(new THREE.BoxGeometry(0.59, 0.18, 0.59), skirtMat); pLBase.position.set(-3.5, 0.09, 0.1);
+        const pRBase = new THREE.Mesh(new THREE.BoxGeometry(0.59, 0.18, 0.59), skirtMat); pRBase.position.set(3.5, 0.09, 0.1);
+        const pLBand = new THREE.Mesh(new THREE.BoxGeometry(0.58, 1.35, 0.58), sageMat); pLBand.position.set(-3.5, 0.675, 0.1);
+        const pRBand = new THREE.Mesh(new THREE.BoxGeometry(0.58, 1.35, 0.58), sageMat); pRBand.position.set(3.5, 0.675, 0.1);
+        const pLGold = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.06, 0.60), goldTrimMat); pLGold.position.set(-3.5, 1.36, 0.1);
+        const pRGold = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.06, 0.60), goldTrimMat); pRGold.position.set(3.5, 1.36, 0.1);
+        shop.add(wBack, wLeft, wRight, gBack, gLeft, gRight, sBack, sLeft, sRight, pLBase, pRBase, pLBand, pRBand, pLGold, pRGold);
 
         // 3. Signboard
         const fTex = new THREE.CanvasTexture(createWoodCanvas(512, 128, '#3a2214', '#1a0e07'));
@@ -269,28 +450,37 @@
         const sign = new THREE.Group(); sign.add(frame, face); sign.position.set(0, 4.15, 0.35);
         shop.add(sign);
 
-        // 4. Kaunter Kiri
+        // 4. Kaunter Kiri (Badan Slat Kayu Menegak Fluted)
         const bTex = new THREE.CanvasTexture(createWoodCanvas(512, 256, '#5c3a21', '#2c180a'));
         const bMat = new THREE.MeshStandardMaterial({ map: bTex, roughness: 0.75 });
         const tTex = new THREE.CanvasTexture(createWoodCanvas(512, 256, '#3a2214', '#1a0e07'));
-        const tMat = new THREE.MeshStandardMaterial({ map: tTex, roughness: 0.45 });
+        const tMat = new THREE.MeshStandardMaterial({ map: tTex, roughness: 0.4 });
+        const fluteKLBody = makeFlutedMat(2.2);
+        const fluteKLSide = makeFlutedMat(1.2);
+        const fluteKRWall = makeFlutedMat(1.7);
+        const fluteKRMid = makeFlutedMat(1.7);
 
         const kL = new THREE.Group();
-        const kLBody = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.0, 4.6), bMat); kLBody.position.set(0.475, 0.5, 0);
-        const kLTop = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 4.7), tMat); kLTop.position.set(0.5, 1.04, 0);
-        const kLSide = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.0, 0.95), bMat); kLSide.position.set(1.2, 0.5, -1.825);
-        const kLSideTop = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.08, 1.1), tMat); kLSideTop.position.set(1.25, 1.04, -1.85);
-        kL.add(kLBody, kLTop, kLSide, kLSideTop);
+        const kLBody = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.0, 4.6), fluteKLBody); kLBody.position.set(0.475, 0.5, 0); kLBody.castShadow = true; kLBody.receiveShadow = true;
+        const kLTop = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 4.7), tMat); kLTop.position.set(0.5, 1.04, 0); kLTop.castShadow = true; kLTop.receiveShadow = true;
+        const kLTrim = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.035, 4.64), goldTrimMat); kLTrim.position.set(0.485, 0.99, 0);
+        const kLKick = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.08, 4.56), skirtMat); kLKick.position.set(0.47, 0.04, 0);
+        const kLSide = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.0, 0.95), fluteKLSide); kLSide.position.set(1.2, 0.5, -1.825); kLSide.castShadow = true; kLSide.receiveShadow = true;
+        const kLSideTop = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.08, 1.1), tMat); kLSideTop.position.set(1.25, 1.04, -1.85); kLSideTop.castShadow = true; kLSideTop.receiveShadow = true;
+        const kLSideTrim = new THREE.Mesh(new THREE.BoxGeometry(2.44, 0.035, 1.02), goldTrimMat); kLSideTrim.position.set(1.22, 0.99, -1.835);
+        kL.add(kLBody, kLTop, kLTrim, kLKick, kLSide, kLSideTop, kLSideTrim);
         kL.position.set(-3.35, 0, -4.5);
         shop.add(kL);
 
-        // 5. Kaunter Kanan + POS Cashier 3D Lengkap
+        // 5. Kaunter Kanan (Fluted) + POS Cashier 3D Lengkap
         const kR = new THREE.Group();
-        const kRWall = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.0, 3.6), bMat); kRWall.position.set(-0.475, 0.5, 0);
-        const kRWallTop = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 3.7), tMat); kRWallTop.position.set(-0.5, 1.04, 0);
-        const kRMid = new THREE.Mesh(new THREE.BoxGeometry(3.35, 1.0, 0.95), bMat); kRMid.position.set(-1.675, 0.5, 1.325);
-        const kRMidTop = new THREE.Mesh(new THREE.BoxGeometry(3.45, 0.08, 1.1), tMat); kRMidTop.position.set(-1.725, 1.04, 1.35);
-        kR.add(kRWall, kRWallTop, kRMid, kRMidTop);
+        const kRWall = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.0, 3.6), fluteKRWall); kRWall.position.set(-0.475, 0.5, 0); kRWall.castShadow = true; kRWall.receiveShadow = true;
+        const kRWallTop = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 3.7), tMat); kRWallTop.position.set(-0.5, 1.04, 0); kRWallTop.castShadow = true; kRWallTop.receiveShadow = true;
+        const kRMid = new THREE.Mesh(new THREE.BoxGeometry(3.35, 1.0, 0.95), fluteKRMid); kRMid.position.set(-1.675, 0.5, 1.325); kRMid.castShadow = true; kRMid.receiveShadow = true;
+        const kRMidTop = new THREE.Mesh(new THREE.BoxGeometry(3.45, 0.08, 1.1), tMat); kRMidTop.position.set(-1.725, 1.04, 1.35); kRMidTop.castShadow = true; kRMidTop.receiveShadow = true;
+        const kRMidTrim = new THREE.Mesh(new THREE.BoxGeometry(3.39, 0.035, 1.02), goldTrimMat); kRMidTrim.position.set(-1.695, 0.99, 1.335);
+        const kRMidKick = new THREE.Mesh(new THREE.BoxGeometry(3.32, 0.08, 0.92), skirtMat); kRMidKick.position.set(-1.675, 0.04, 1.325);
+        kR.add(kRWall, kRWallTop, kRMid, kRMidTop, kRMidTrim, kRMidKick);
         kR.position.set(3.35, 0, -1.85);
         shop.add(kR);
 
@@ -393,7 +583,7 @@
             shade.position.y = -1.1;
             const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfff3c4 }));
             bulb.position.y = -1.16;
-            const pLight = new THREE.PointLight(0xffd89b, 4.5, 9); pLight.position.y = -1.25;
+            const pLight = new THREE.PointLight(0xffcfa0, 9.5, 11); pLight.position.y = -1.25;
             g.add(cord, shade, bulb, pLight); g.position.set(x, 4.5, z);
             shop.add(g);
         }
@@ -446,7 +636,7 @@
         const boardFace = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.0), new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.9 }));
         boardFace.position.z = 0.045;
         const menuBoard = new THREE.Group(); menuBoard.add(boardFrame, boardFace);
-        menuBoard.position.set(-1.6, 2.35, -7.82);
+        menuBoard.position.set(-1.6, 2.35, -7.79);
         shop.add(menuBoard);
 
         // Papan Kalendar Tempahan Tokma (Dinding Kanan)
@@ -500,84 +690,136 @@
         const calFace = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 1.8), new THREE.MeshStandardMaterial({ map: calTex, roughness: 0.75 }));
         calFace.position.z = 0.045;
         const calBoard = new THREE.Group(); calBoard.add(calFrame, calFace);
-        calBoard.position.set(3.31, 2.55, -4.4);
+        calBoard.position.set(3.28, 2.55, -4.4);
         calBoard.rotation.y = -Math.PI / 2;
         shop.add(calBoard);
 
         scene.add(shop);
 
-        // 7. Semua 9 Menu Items
+        // 7. Semua 9 Menu Items (dengan suiz soldOut & Floating Price Tag)
         const loader = new THREE.TextureLoader();
         const menuItems = [
             {
                 id: 'nasi-lemak', img: './img/nasi-lemak-bungkus.png', detail: './img/nasi-lemak-buka.jpg',
-                title: 'Nasi Lemak Biasa', priceLabel: 'RM 3.50', unitPrice: 3.50,
+                title: 'Nasi Lemak Biasa', priceLabel: 'RM 3.50', unitPrice: 3.50, soldOut: false,
                 desc: 'Nasi santan wangi, sambal merah special Tokma, telur rebus separuh, timun segar, kacang & ikan bilis rangup.',
                 pos: [-2.8, 1.38, -2.25], scale: 0.68
             },
             {
                 id: 'bihun', img: './img/bihun-bungkus.png', detail: './img/bihun-buka.jpg',
-                title: 'Bihun Goreng Tokma', priceLabel: 'RM 3.50', unitPrice: 3.50,
+                title: 'Bihun Goreng Tokma', priceLabel: 'RM 3.50', unitPrice: 3.50, soldOut: false,
                 desc: 'Bihun goreng istimewa, telur rebus separuh, sambal merah special Tokma, timun, taugeh & bawang goreng.',
                 pos: [-2.55, 1.38, -3.1], scale: 0.65
             },
             {
                 id: 'mee', img: './img/mee-bungkus.png', detail: './img/mee-buka.jpg',
-                title: 'Mee Goreng Tokma', priceLabel: 'RM 3.50', unitPrice: 3.50,
+                title: 'Mee Goreng Tokma', priceLabel: 'RM 3.50', unitPrice: 3.50, soldOut: false,
                 desc: 'Mee kuning goreng kicap pedas, telur rebus separuh, sambal merah special Tokma, taugeh, kubis, cili hiris & bawang goreng.',
                 pos: [-2.55, 1.38, -3.95], scale: 0.65
             },
             {
                 id: 'karipap', img: './img/karipap.png', detail: './img/karipap-detail.jpg',
-                title: 'Karipap Pusing Kentang (5 biji)', priceLabel: 'RM 5.00 / 5 biji', unitPrice: 5.00,
+                title: 'Karipap Pusing Kentang (5 biji)', priceLabel: 'RM 5.00 / 5 biji', unitPrice: 5.00, soldOut: false,
                 desc: 'Kulit pusing rangup berlapis, inti kentang kari pekat yang padu. Panas-panas dari kuali!',
                 pos: [1.35, 1.20, -0.5], scale: 0.55
             },
             {
                 id: 'donat', img: './img/donat.png', detail: './img/donat-detail.jpg',
-                title: 'Donat Kampung Gula (5 biji)', priceLabel: 'RM 5.00 / 5 biji', unitPrice: 5.00,
+                title: 'Donat Kampung Gula (5 biji)', priceLabel: 'RM 5.00 / 5 biji', unitPrice: 5.00, soldOut: false,
                 desc: 'Donat kampung tradisional yang sangat gebu dan lembut, disalut salji gula halus. Mengimbau kenangan dulu-dulu!',
                 pos: [2.05, 1.20, -0.5], scale: 0.52
             },
             {
                 id: 'sardin-roll', img: './img/sardin-roll.png', detail: './img/sardin-roll-detail.jpg',
-                title: 'Sardin Roll Tokma (Top Selling)', priceLabel: 'RM 2.50 / biji', unitPrice: 2.50,
+                title: 'Sardin Roll Tokma (Top Selling)', priceLabel: 'RM 2.50 / biji', unitPrice: 2.50, soldOut: false,
                 desc: 'Roti gulung inti sardin tumis cili & bawang, disalut telur dan serbuk roti/biskut rangup. Top selling Tokma!',
                 pos: [2.75, 1.20, -0.5], scale: 0.52
             },
             {
                 id: 'pulut-inti', img: './img/pulut-inti.png', detail: './img/pulut-inti-detail.jpg',
-                title: 'Kuih Pulut Inti (2 biji)', priceLabel: 'RM 3.00 / 2 biji', unitPrice: 3.00,
+                title: 'Kuih Pulut Inti (2 biji)', priceLabel: 'RM 3.00 / 2 biji', unitPrice: 3.00, soldOut: false,
                 desc: 'Pulut putih kukus lembut berlemak dengan inti kelapa manis gula melaka wangi, dibalut daun pisang segar.',
                 pos: [0.8, 1.86, -7.45], scale: 0.62
             },
             {
                 id: 'kaswi', img: './img/kaswi.png', detail: './img/kaswi-detail.jpg',
-                title: 'Kuih Kaswi Bunga Rose (3 biji)', priceLabel: 'RM 3.00 / 3 biji', unitPrice: 3.00,
+                title: 'Kuih Kaswi Bunga Rose (3 biji)', priceLabel: 'RM 3.00 / 3 biji', unitPrice: 3.00, soldOut: false,
                 desc: 'Kuih kaswi tradisional berbentuk bunga rose yang kenyal dan lembut dengan aroma gula melaka asli, disalut kelapa parut segar.',
                 pos: [1.7, 1.86, -7.45], scale: 0.62
             },
             {
                 id: 'donat-sambal', img: './img/donat-sambal.png', detail: './img/donat-sambal-detail.jpg',
-                title: 'Donat Sambal (4 biji)', priceLabel: 'RM 5.00 / 4 biji', unitPrice: 5.00,
+                title: 'Donat Sambal (4 biji)', priceLabel: 'RM 5.00 / 4 biji', unitPrice: 5.00, soldOut: false,
                 desc: 'Donat goreng gebu disumbat sambal bilis merah pedas-pedas manis Tokma bersama hirisan timun rangup.',
                 pos: [2.6, 1.86, -7.45], scale: 0.62
             }
         ];
 
+        function createPriceTagSprite(item) {
+            const pc = document.createElement('canvas');
+            pc.width = 256; pc.height = 84;
+            const pctx = pc.getContext('2d');
+            const isOut = Boolean(item.soldOut);
+
+            // Rounded pill
+            const r = 30, x = 8, y = 8, w = 240, h = 68;
+            pctx.beginPath();
+            pctx.moveTo(x + r, y);
+            pctx.lineTo(x + w - r, y);
+            pctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            pctx.lineTo(x + w, y + h - r);
+            pctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            pctx.lineTo(x + r, y + h);
+            pctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            pctx.lineTo(x, y + r);
+            pctx.quadraticCurveTo(x, y, x + r, y);
+            pctx.closePath();
+
+            pctx.fillStyle = isOut ? '#c92a2a' : 'rgba(31, 22, 16, 0.92)';
+            pctx.fill();
+            pctx.lineWidth = 6;
+            pctx.strokeStyle = isOut ? '#ffd8d8' : '#d4af37';
+            pctx.stroke();
+
+            pctx.font = 'bold 38px sans-serif';
+            pctx.textAlign = 'center';
+            pctx.textBaseline = 'middle';
+            pctx.fillStyle = isOut ? '#ffffff' : '#8ce99a';
+            pctx.fillText(isOut ? 'HABIS' : 'RM ' + item.unitPrice.toFixed(2), 128, 43);
+
+            const pTex = new THREE.CanvasTexture(pc);
+            pTex.colorSpace = THREE.SRGBColorSpace;
+            const pMat = new THREE.SpriteMaterial({ map: pTex, transparent: true, depthTest: false });
+            const pSprite = new THREE.Sprite(pMat);
+            pSprite.renderOrder = 10;
+            pSprite.scale.set(0.50, 0.165, 1);
+            pSprite.position.set(item.pos[0], item.pos[1] + item.scale * 0.56, item.pos[2]);
+            pSprite.userData = item;
+            return pSprite;
+        }
+
         const sprites = [];
         menuItems.forEach(item => {
             const tex = loader.load(item.img);
             tex.colorSpace = THREE.SRGBColorSpace;
-            const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+            const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+                map: tex,
+                transparent: true,
+                opacity: item.soldOut ? 0.38 : 1.0,
+                color: item.soldOut ? 0x999999 : 0xffffff
+            }));
             sprite.scale.set(item.scale, item.scale, 1);
             sprite.position.set(item.pos[0], item.pos[1], item.pos[2]);
             sprite.userData = item;
             scene.add(sprite);
             sprites.push(sprite);
+
+            const tagSprite = createPriceTagSprite(item);
+            scene.add(tagSprite);
+            sprites.push(tagSprite);
         });
 
-        // 8. Controls & WASD Walk (dengan Sempadan)
+        // 8. Controls, Quick View Glide & WASD Walk (dengan Sempadan)
         const controls = new OrbitControls(camera, renderer.domElement);
         controls.target.set(0, 1.8, -2);
         controls.enableDamping = true;
@@ -586,8 +828,36 @@
         controls.maxPolarAngle = Math.PI / 2.05;
         controls.minPolarAngle = 0.35;
 
+        const quickViews = {
+            depan: { pos: new THREE.Vector3(0, 3.2, 10), target: new THREE.Vector3(0, 1.8, -2) },
+            lauk: { pos: new THREE.Vector3(-0.2, 2.2, -0.8), target: new THREE.Vector3(-2.6, 1.35, -3.1) },
+            kuihPos: { pos: new THREE.Vector3(1.5, 2.15, 2.4), target: new THREE.Vector3(1.55, 1.25, -0.5) },
+            rakKalendar: { pos: new THREE.Vector3(-0.6, 2.35, -3.1), target: new THREE.Vector3(2.1, 2.0, -6.2) }
+        };
+        let camGoal = null;
+        const qvBtns = document.querySelectorAll('.qv-btn');
+        function setActiveQv(viewKey) {
+            qvBtns.forEach(b => b.classList.toggle('active', b.dataset.view === viewKey));
+        }
+        qvBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const view = quickViews[btn.dataset.view];
+                if (!view) return;
+                camGoal = { pos: view.pos.clone(), target: view.target.clone() };
+                setActiveQv(btn.dataset.view);
+            });
+        });
+        controls.addEventListener('start', () => { camGoal = null; });
+
         const keys = {};
-        window.addEventListener('keydown', (e) => { keys[e.code] = true; });
+        window.addEventListener('keydown', (e) => {
+            const tag = e.target && e.target.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+            keys[e.code] = true;
+            if (['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) {
+                camGoal = null;
+            }
+        });
         window.addEventListener('keyup', (e) => { keys[e.code] = false; });
         const fwd = new THREE.Vector3();
         const right = new THREE.Vector3();
@@ -624,6 +894,47 @@
         const cartList = document.getElementById('cartList');
         const cartTotal = document.getElementById('cartTotal');
         const calBookingList = document.getElementById('calBookingList');
+        const addCartBtn = document.getElementById('addCartBtn');
+        const qtyMinusBtn = document.getElementById('qtyMinus');
+        const qtyPlusBtn = document.getElementById('qtyPlus');
+
+        // Auto-save & sync alamat pelanggan (localStorage)
+        const CUST_KEY = 'kedaiTokmaCustomer';
+        const custName = document.getElementById('custName');
+        const custHouse = document.getElementById('custHouse');
+        const custRoad = document.getElementById('custRoad');
+        const bookName = document.getElementById('bookName');
+        const bookHouse = document.getElementById('bookHouse');
+        const bookRoad = document.getElementById('bookRoad');
+
+        function loadCustomerInfo() {
+            try {
+                const raw = localStorage.getItem(CUST_KEY);
+                if (!raw) return;
+                const data = JSON.parse(raw);
+                custName.value = bookName.value = data.name || '';
+                custHouse.value = bookHouse.value = data.house || '';
+                custRoad.value = bookRoad.value = data.road || '';
+            } catch (e) {}
+        }
+
+        function saveCustomerInfo(source) {
+            const name = (source === 'book' ? bookName.value : custName.value);
+            const house = (source === 'book' ? bookHouse.value : custHouse.value);
+            const road = (source === 'book' ? bookRoad.value : custRoad.value);
+            custName.value = bookName.value = name;
+            custHouse.value = bookHouse.value = house;
+            custRoad.value = bookRoad.value = road;
+            try {
+                localStorage.setItem(CUST_KEY, JSON.stringify({ name, house, road }));
+            } catch (e) {}
+        }
+
+        [custName, custHouse, custRoad].forEach(el => el.addEventListener('input', () => saveCustomerInfo('cart')));
+        [bookName, bookHouse, bookRoad].forEach(el => el.addEventListener('input', () => saveCustomerInfo('book')));
+        loadCustomerInfo();
+
+        function clearKeys() { Object.keys(keys).forEach(k => { keys[k] = false; }); }
 
         function updateBadge() {
             const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
@@ -690,35 +1001,52 @@
 
         window.addEventListener('pointerdown', (e) => {
             if (menuModal.style.display === 'flex' || cartModal.style.display === 'flex' || calModal.style.display === 'flex') return;
-            if (e.target.closest('#cartFab')) return;
+            if (e.target.closest('#cartFab') || e.target.closest('#quickViewBar')) return;
             pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
             pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
             raycaster.setFromCamera(pointer, camera);
 
             const hitCal = raycaster.intersectObject(calBoard, true);
-            if (hitCal.length > 0) { renderCalBookings(); calModal.style.display = 'flex'; return; }
+            if (hitCal.length > 0) { clearKeys(); loadCustomerInfo(); renderCalBookings(); calModal.style.display = 'flex'; return; }
 
             const hitCashier = raycaster.intersectObject(cashier, true);
-            if (hitCashier.length > 0) { renderCart(); cartModal.style.display = 'flex'; return; }
+            if (hitCashier.length > 0) { clearKeys(); loadCustomerInfo(); renderCart(); cartModal.style.display = 'flex'; return; }
 
             const hits = raycaster.intersectObjects(sprites);
             if (hits.length > 0) {
+                clearKeys();
                 currentItem = hits[0].object.userData;
                 currentQty = 1;
                 mImg.src = currentItem.detail;
                 mImg.alt = currentItem.title;
                 mTitle.textContent = currentItem.title;
-                mPrice.textContent = currentItem.priceLabel;
+                if (currentItem.soldOut) {
+                    mPrice.innerHTML = `${currentItem.priceLabel} <span class="sold-out-pill">HABIS</span>`;
+                    mImg.style.opacity = '0.5';
+                    mImg.style.filter = 'grayscale(65%)';
+                    addCartBtn.disabled = true;
+                    qtyMinusBtn.disabled = true;
+                    qtyPlusBtn.disabled = true;
+                    addCartBtn.textContent = 'HABIS';
+                } else {
+                    mPrice.textContent = currentItem.priceLabel;
+                    mImg.style.opacity = '1';
+                    mImg.style.filter = 'none';
+                    addCartBtn.disabled = false;
+                    qtyMinusBtn.disabled = false;
+                    qtyPlusBtn.disabled = false;
+                    addCartBtn.textContent = '+ Tambah ke Troli';
+                }
                 mDesc.textContent = currentItem.desc;
                 mQtyVal.textContent = currentQty;
                 menuModal.style.display = 'flex';
             }
         });
 
-        document.getElementById('qtyMinus').addEventListener('click', () => { if (currentQty > 1) { currentQty--; mQtyVal.textContent = currentQty; } });
-        document.getElementById('qtyPlus').addEventListener('click', () => { currentQty++; mQtyVal.textContent = currentQty; });
-        document.getElementById('addCartBtn').addEventListener('click', () => {
-            if (!currentItem) return;
+        qtyMinusBtn.addEventListener('click', () => { if (currentQty > 1) { currentQty--; mQtyVal.textContent = currentQty; } });
+        qtyPlusBtn.addEventListener('click', () => { currentQty++; mQtyVal.textContent = currentQty; });
+        addCartBtn.addEventListener('click', () => {
+            if (!currentItem || currentItem.soldOut) return;
             const existing = cart.find(i => i.id === currentItem.id);
             if (existing) existing.qty += currentQty;
             else cart.push({ ...currentItem, qty: currentQty });
@@ -727,14 +1055,36 @@
             menuModal.style.display = 'none';
         });
         document.getElementById('closeBtn').addEventListener('click', () => { menuModal.style.display = 'none'; });
-        document.getElementById('cartFab').addEventListener('click', () => { renderCart(); cartModal.style.display = 'flex'; });
+        document.getElementById('cartFab').addEventListener('click', () => { clearKeys(); loadCustomerInfo(); renderCart(); cartModal.style.display = 'flex'; });
         document.getElementById('closeCartBtn').addEventListener('click', () => { cartModal.style.display = 'none'; });
         document.getElementById('closeCalBtn').addEventListener('click', () => { calModal.style.display = 'none'; });
+        document.getElementById('waBookingBtn').addEventListener('click', () => {
+            saveCustomerInfo('book');
+            const dateVal = document.getElementById('bookDate').value;
+            const timeVal = document.getElementById('bookTime').value;
+            const nameVal = bookName.value.trim();
+            const houseVal = bookHouse.value.trim();
+            const roadVal = bookRoad.value.trim();
+            const orderVal = document.getElementById('bookOrder').value.trim();
+            if (!dateVal || !orderVal) {
+                alert('Sila isi Tarikh dan Order apa terlebih dahulu.');
+                return;
+            }
+            let msg = 'Salam Kedai Tokma, saya nak buat tempahan:\n\n';
+            msg += `Tarikh: ${dateVal}\n`;
+            if (timeVal) msg += `Masa: ${timeVal}\n`;
+            if (nameVal) msg += `Nama: ${nameVal}\n`;
+            if (houseVal) msg += `No Rumah: ${houseVal}\n`;
+            if (roadVal) msg += `No Jalan: ${roadVal}\n`;
+            msg += `Order: ${orderVal}`;
+            window.open('https://wa.me/60132027884?text=' + encodeURIComponent(msg), '_blank');
+        });
         document.getElementById('waCheckoutBtn').addEventListener('click', () => {
             if (cart.length === 0) return;
-            const nameVal = document.getElementById('custName').value.trim();
-            const houseVal = document.getElementById('custHouse').value.trim();
-            const roadVal = document.getElementById('custRoad').value.trim();
+            saveCustomerInfo('cart');
+            const nameVal = custName.value.trim();
+            const houseVal = custHouse.value.trim();
+            const roadVal = custRoad.value.trim();
             let msg = 'Salam Kedai Tokma, saya nak order:\n';
             if (nameVal) msg += `Nama: ${nameVal}\n`;
             if (houseVal) msg += `No Rumah: ${houseVal}\n`;
@@ -758,6 +1108,15 @@
 
         function animate() {
             requestAnimationFrame(animate);
+            if (camGoal) {
+                camera.position.lerp(camGoal.pos, 0.08);
+                controls.target.lerp(camGoal.target, 0.08);
+                if (camera.position.distanceTo(camGoal.pos) < 0.02 && controls.target.distanceTo(camGoal.target) < 0.02) {
+                    camera.position.copy(camGoal.pos);
+                    controls.target.copy(camGoal.target);
+                    camGoal = null;
+                }
+            }
             updateWalk();
             controls.update();
             renderer.render(scene, camera);

@@ -8,3 +8,12 @@
 5. Dekorasi & Lock: Lantai tiles, 3 lampu gantung, 2 pokok, Papan Menu, kawalan WASD + lock sempadan belakang kedai.
 6. Kalendar Tokma (Dis 2026): 22.12 (7:45 AM) 20 pax Bihun Goreng Kanak-Kanak; 24.12 (8:00 AM) 20 pax Nasi Lemak.
 7. Bug Fix: Baiki skrin biru kosong akibat duplicate const dan double-quoted here-string PowerShell.
+8. Deploy Live (19 Dis 2026): Berjaya dimuat naik ke GitHub & Cloudflare Pages (pelan percuma RM0).
+   - GitHub Repo: https://github.com/shafandi84-arch/kedai-tokma
+   - Cloudflare Pages: https://kedai-tokma.pages.dev/
+9. Kemas Kini UX & Visual (19 Dis 2026):
+   - Borang Tempahan dalam pop-up Kalendar Tokma ("Tarikh lain masih OPEN!", Tarikh, Masa, Nama, No Rumah, No Jalan, Order apa → WhatsApp 60132027884).
+   - Quick View Kamera mesra telefon (`Depan`, `Lauk`, `Kuih & POS`, `Rak & Kalendar`) dengan smooth glide.
+   - Floating Price Tag atas setiap makanan + suiz `soldOut` (tag merah HABIS, sprite pudar, kunci butang tambah troli).
+   - Auto-save & sync alamat pelanggan (`localStorage`: Nama, No Rumah, No Jalan) antara troli dan borang kalendar.
+   - Makeover visual: kaunter slat kayu menegak (fluted), trim emas, wainscoting two-tone (hijau sage gelap & krim), skirting kaki dinding gelap, AmbientLight 0.42 & PointLight warm lebih kuat untuk bayang/depth.
