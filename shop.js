@@ -91,7 +91,7 @@ function redraw(){
 }
 dishes.forEach(([,img,title,label],i)=>{
  const row=document.createElement('div');row.className='line';
- row.innerHTML=(img?'<img alt="" loading="lazy" src="'+img+'">':'')+'<div class="name"><b>'+title+'</b><span>'+label+' · <i></i></span></div><button aria-label="Kurang '+title+'">−</button><output></output><button aria-label="Tambah '+title+'">+</button>';
+ row.innerHTML=(img?'<img alt="" loading="lazy" src="'+(window.tokmaTextures?.[img]||img)+'">':'')+'<div class="name"><b>'+title+'</b><span>'+label+' · <i></i></span></div><button aria-label="Kurang '+title+'">−</button><output></output><button aria-label="Tambah '+title+'">+</button>';
  row.querySelectorAll('button').forEach((b,k)=>b.onclick=()=>{qty[i]+=k?1:-1;redraw()});
  el('#rows').append(row);
 });
