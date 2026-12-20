@@ -224,8 +224,9 @@
         <div id="quickViewBar">
         <button class="qv-btn active" data-view="depan">Depan</button>
         <button class="qv-btn" data-view="lauk">Lauk</button>
-        <button class="qv-btn" data-view="kuihPos">Kuih &amp; POS</button>
-        <button class="qv-btn" data-view="rakKalendar">Rak &amp; Kalendar</button>
+        <button class="qv-btn" data-view="kuihPos">Kuih</button>
+        <button class="qv-btn" data-view="rakKalendar">Rak</button>
+        <button class="qv-btn" data-view="calendar">Kalendar</button>
     </div>
 
     <button id="cartFab">🛒 Troli <span id="cartBadge">0</span></button>
@@ -1046,26 +1047,27 @@
             depan: { pos: front(), target: new THREE.Vector3(0, 2.36, 0) },
             lauk: { pos: new THREE.Vector3(-0.2, 2.2, -0.8), target: new THREE.Vector3(-2.6, 1.35, -3.1) },
             kuihPos: { pos: new THREE.Vector3(1.5, 2.15, 2.4), target: new THREE.Vector3(1.55, 1.25, -0.5) },
-            rakKalendar: { pos: new THREE.Vector3(-0.6, 2.35, -3.1), target: new THREE.Vector3(2.1, 2.0, -6.2) }
+            rakKalendar: { pos: new THREE.Vector3(1.7, 2.04, -4.15), target: new THREE.Vector3(1.7, 1.45, -7.45) },
+            calendar: { pos:new THREE.Vector3(-.3,2.6,-4.4), target:new THREE.Vector3(3.28,2.55,-4.4) }
         };
         let camGoal = null, lastGlide = 0;
         const qvBtns = document.querySelectorAll('.qv-btn');
         function setActiveQv(viewKey) {
             qvBtns.forEach(b => b.classList.toggle('active', b.dataset.view === viewKey));
         }
-        qvBtns.forEach(btn => {
-            btn.addEventListener('click', () => {
-                const view = quickViews[btn.dataset.view];
-                if(camera.aspect<.78){
-                    if(btn.dataset.view==='kuihPos')view.pos.set(1.49,2.07,5.65);
-                    if(btn.dataset.view==='lauk')view.pos.set(1.9,2.18,-1.12);
-                    if(btn.dataset.view==='rakKalendar')view.pos.set(-1.53,2.3,-.48);
-                }
-                if (!view) return;
-                lastGlide=performance.now();camGoal = { pos: view.pos.clone(), target: view.target.clone() };
-                setActiveQv(btn.dataset.view);
-            });
-        });
+        function selectView(key){
+            const view=quickViews[key],pos=view.pos.clone(),target=view.target.clone();
+            let zoom=1;
+            if(camera.aspect<1.12 && key!=='depan'){
+                const scale=Math.min(1,camera.aspect/.47);
+                if(key==='kuihPos'){pos.set(1.66,2.45,4.6);target.set(1.66,1.29,-.5);zoom=.73*scale}
+                if(key==='lauk'){pos.set(2.65,2.5,-2.41);target.set(-2.63,1.4,-3.1);zoom=.82*scale}
+                if(key==='rakKalendar'){pos.set(1.7,2.2,-1.95);zoom=.76*scale}
+                if(key==='calendar'){pos.set(-2.3,2.62,-4.4);zoom=.78*scale}
+            }
+            lastGlide=performance.now();camGoal={pos,target,zoom};setActiveQv(key)
+        }
+        qvBtns.forEach(btn=>btn.addEventListener('click',()=>selectView(btn.dataset.view)));
         controls.addEventListener('start', () => { camGoal = null; });
 
         const keys = {};
@@ -1404,7 +1406,7 @@
         window.addEventListener('resize', () => {
             camera.aspect = window.innerWidth / window.innerHeight;
             quickViews.depan.pos.copy(front());controls.maxDistance=Math.max(17,quickViews.depan.pos.z+1);
-            if(document.querySelector('[data-view=depan]').classList.contains('active'))camera.position.copy(quickViews.depan.pos);
+            selectView(document.querySelector('.qv-btn.active').dataset.view);
             quality();renderer.setSize(window.innerWidth, window.innerHeight);
         });
 
@@ -1417,10 +1419,10 @@
             requestAnimationFrame(animate);
             if (camGoal) {
                 const now=performance.now(),step=1-Math.exp(-Math.max(1,now-lastGlide)/145);lastGlide=now;
-                camera.position.lerp(camGoal.pos,step);
+                camera.zoom+=(camGoal.zoom-camera.zoom)*step;camera.updateProjectionMatrix();dirty=true;camera.position.lerp(camGoal.pos,step);
                 controls.target.lerp(camGoal.target,step);
                 if (camera.position.distanceTo(camGoal.pos) < 0.02 && controls.target.distanceTo(camGoal.target) < 0.02) {
-                    camera.position.copy(camGoal.pos);
+                    camera.zoom=camGoal.zoom;camera.updateProjectionMatrix();camera.position.copy(camGoal.pos);
                     controls.target.copy(camGoal.target);
                     camGoal = null;
                 }
