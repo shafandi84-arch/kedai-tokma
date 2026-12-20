@@ -199,23 +199,43 @@
             .qv-btn { padding: 7px 10px; font-size: 11.5px; }
             #cartFab { bottom: 16px; right: 10px; padding: 10px 14px; font-size: 13.5px; }
         }
-    </style>
-    <script type="importmap">
-        {
-            "imports": {
-                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
-            }
-        }
-    </script>
-</head>
-<body>
-    <div id="info">Tap / Klik pada <b>makanan &amp; kuih</b> untuk tambah ke troli! | Guna <b>W A S D</b> atau <b>Arrow</b> untuk jalan</div>
+    #info{background:#fff9efeb;width:max-content;max-width:61vw;left:12px;top:12px;padding:9px 13px;border-radius:22px}</style>
+    <style>
+body{background:radial-gradient(ellipse at 50% 36%,#fff9ec 5%,#ffe9e2 53%,#ffd1d9)}
+#info{background:none;text-shadow:none;color:#73374b;left:0;width:100%;text-align:center;pointer-events:none;padding:0;font:bold 14px system-ui;top:3vh;box-shadow:none;border:none}
+#quickViewBar{bottom:3vh;left:50%;transform:translateX(-50%);background:#fff9ef;border:0;box-shadow:0 5px 22px #903a5525;width:max-content;max-width:96vw}
+.qv-btn{color:#814459}.qv-btn.active,#cartFab{background:#ca4169;color:white;border:0}#cartFab{bottom:3vh}#cartBadge{background:white;color:#bc315d}
+@media(max-width:800px){#cartFab{top:12px;right:10px;bottom:auto}#info{left:12px;top:18px;width:60%;text-align:left;font-size:12px}.qv-btn{font-size:11px;padding:10px 5px}}
+#info{background:#fff9efeb;width:max-content;max-width:61vw;left:12px;top:12px;padding:9px 13px;border-radius:22px}</style></head>
+<body><style>
+#wallMenu{border:0;padding:0;background:#fffaf2;color:#613749;width:min(96vw,520px);max-width:96vw;max-height:90dvh;margin:auto;border-radius:26px;box-shadow:0 16px 60px #58263255;font:15px system-ui;overflow:auto;overscroll-behavior:contain}
+#wallMenu::backdrop{background:#30172d88;backdrop-filter:blur(3px)}
+#wallMenu header,#wallMenu footer,.foodLine{display:flex;align-items:center;gap:10px;padding:14px 17px}
+#wallMenu header,#wallMenu footer{justify-content:space-between;position:sticky;z-index:1}
+#wallMenu header{top:0;background:#ffda9a}
+#wallMenu footer{bottom:0;background:#c4f0e7}
+#wallMenu h2{font:bold 25px Georgia;margin:0}
+#wallMenu button{cursor:pointer;background:white;border:0;border-radius:22px;color:#713449;padding:10px 15px;font:700 15px system-ui;touch-action:manipulation}
+#wallMenu button:disabled{opacity:.4;cursor:default}
+#wallMenu #checkBasket,.foodLine button:last-child{background:#be3966;color:white}
+.foodLine{border-bottom:1px solid #eeded5}
+.foodLine img{width:62px;height:60px;object-fit:contain}
+.foodLine div{flex:1;min-width:0}
+.foodLine small{display:block;color:#12625c;font-weight:bold;font-size:14px;margin-top:4px}
+#wallMenu .foodLine button{background:#ffdae2;min-width:38px;height:40px;padding:0;font-size:22px}
+#wallMenu .foodLine button:last-child{background:#be3966;color:white}
+.foodLine output{min-width:19px;text-align:center;font-weight:bold}
+#wallTotal{font-weight:800;font-size:18px}
+@media(max-width:440px){#wallMenu .foodLine{gap:5px;padding:13px 9px;font-size:14px}.foodLine img{width:44px;height:48px}.foodLine small{font-size:13px}#wallMenu footer{padding:12px}}
+</style>
+<dialog id="wallMenu" aria-labelledby="wallTitle"><header><h2 id="wallTitle">Menu TokMa</h2><button id="wallClose">Tutup ×</button></header><button id="advance" style="margin:8px 14px;background:#c4f0e7;color:#17554e">Tempah awal untuk hari lain →</button><div id="wallRows"></div><footer><span id="wallTotal" aria-live="polite"></span><button id="checkBasket"></button></footer></dialog>
+
+    <div id="info">Tekan pintu untuk masuk</div>
 
     <div id="quickViewBar">
-        <button class="qv-btn active" data-view="depan">Depan</button>
+        <button class="qv-btn active" data-view="depan">Depan</button><button class="qv-btn" data-view="inside">Dalam</button>
         <button class="qv-btn" data-view="lauk">Lauk</button>
-        <button class="qv-btn" data-view="kuihPos">Kuih &amp; POS</button>
+        <button class="qv-btn" data-view="kuihPos">Kuih</button><button class="qv-btn" data-view="pos">POS</button>
         <button class="qv-btn" data-view="rakKalendar">Rak &amp; Kalendar</button>
     </div>
 
@@ -296,244 +316,1809 @@
         </div>
     </div>
 
-    <script src="./tokma-config.js"></script>
-    <script type="module">
-        import * as THREE from 'three';
-        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    <!--The MIT License
 
-        // 1. Scene, Camera, Renderer
-        const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0xdce8f2);
+Copyright © 2010-2023 three.js authors
 
-        const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
-        camera.position.set(0, 3.2, 10);
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-        const renderer = new THREE.WebGLRenderer({ antialias: true });
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-        renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        document.body.appendChild(renderer.domElement);
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
 
-        scene.add(new THREE.AmbientLight(0xfff8ee, 0.42));
-        const sun = new THREE.DirectionalLight(0xfff2d6, 1.0);
-        sun.position.set(6, 12, 8);
-        sun.castShadow = true;
-        sun.shadow.mapSize.set(1024, 1024);
-        sun.shadow.camera.left = -8;
-        sun.shadow.camera.right = 8;
-        sun.shadow.camera.top = 8;
-        sun.shadow.camera.bottom = -8;
-        scene.add(sun);
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+--><script src="./tokma-config.js"></script><script src="./tokma-three-r160.js"></script><script src="./tokma-pics.js"></script><script>
 
-        const insideLight = new THREE.PointLight(0xffd394, 24, 18);
-        insideLight.position.set(0, 3.75, -3.2);
-        insideLight.castShadow = true;
-        insideLight.shadow.bias = -0.001;
-        scene.add(insideLight);
+const {
+	EventDispatcher,
+	MOUSE,
+	Quaternion,
+	Spherical,
+	TOUCH,
+	Vector2,
+	Vector3,
+	Plane,
+	Ray,
+	MathUtils
+}=THREE;
 
-        function createWoodCanvas(w, h, base, grain) {
-            const c = document.createElement('canvas');
-            c.width = w; c.height = h;
-            const ctx = c.getContext('2d');
-            ctx.fillStyle = base; ctx.fillRect(0, 0, w, h);
-            for (let i = 0; i < 100; i++) {
-                const y = Math.random() * h;
-                ctx.strokeStyle = grain; ctx.globalAlpha = 0.08 + Math.random() * 0.14;
-                ctx.lineWidth = 1 + Math.random() * 3;
-                ctx.beginPath(); ctx.moveTo(0, y);
-                for (let x = 0; x <= w; x += 60) {
-                    ctx.lineTo(x, y + Math.sin(x * 0.015 + i) * 3);
-                }
-                ctx.stroke();
-            }
-            ctx.globalAlpha = 1;
-            return c;
-        }
+// OrbitControls performs orbiting, dollying (zooming), and panning.
+// Unlike TrackballControls, it maintains the "up" direction object.up (+Y by default).
+//
+//    Orbit - left mouse / touch: one-finger move
+//    Zoom - middle mouse, or mousewheel / touch: two-finger spread or squish
+//    Pan - right mouse, or left mouse + ctrl/meta/shiftKey, or arrow keys / touch: two-finger move
 
-        function createFlutedWoodCanvas(w, h, base, dark, highlight, slatCount) {
-            const c = document.createElement('canvas');
-            c.width = w; c.height = h;
-            const ctx = c.getContext('2d');
-            const slatW = w / slatCount;
-            for (let i = 0; i < slatCount; i++) {
-                const x = i * slatW;
-                const grad = ctx.createLinearGradient(x, 0, x + slatW, 0);
-                grad.addColorStop(0, dark);
-                grad.addColorStop(0.18, base);
-                grad.addColorStop(0.45, highlight);
-                grad.addColorStop(0.82, base);
-                grad.addColorStop(1, dark);
-                ctx.fillStyle = grad;
-                ctx.fillRect(x, 0, slatW + 0.5, h);
-                ctx.fillStyle = 'rgba(20, 10, 4, 0.45)';
-                ctx.fillRect(x, 0, Math.max(1.5, slatW * 0.1), h);
-            }
-            // Subtle vertical grain
-            for (let i = 0; i < 90; i++) {
-                const gx = Math.random() * w;
-                ctx.strokeStyle = dark;
-                ctx.globalAlpha = 0.06 + Math.random() * 0.08;
-                ctx.lineWidth = 1;
-                ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
-            }
-            ctx.globalAlpha = 1;
-            return c;
-        }
+const _changeEvent = { type: 'change' };
+const _startEvent = { type: 'start' };
+const _endEvent = { type: 'end' };
+const _ray = new Ray();
+const _plane = new Plane();
+const TILT_LIMIT = Math.cos( 70 * MathUtils.DEG2RAD );
 
-        function makeFlutedMat(repeatX) {
-            const tex = new THREE.CanvasTexture(createFlutedWoodCanvas(512, 256, '#6b4428', '#331e10', '#875b39', 16));
-            tex.colorSpace = THREE.SRGBColorSpace;
-            tex.wrapS = THREE.RepeatWrapping;
-            tex.wrapT = THREE.ClampToEdgeWrapping;
-            tex.repeat.set(repeatX, 1);
-            return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.72 });
-        }
+class OrbitControls extends EventDispatcher {
 
-        // 2. Lot Kedai (Two-Tone Wainscoting Sage Gelap + Krim + Trim Emas + Skirting Gelap)
-        const shop = new THREE.Group();
-        const wallMat = new THREE.MeshStandardMaterial({ color: 0xf4ede0, roughness: 0.9 });
-        const sageMat = new THREE.MeshStandardMaterial({ color: 0x354a3e, roughness: 0.85 });
-        const goldTrimMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.35, metalness: 0.55 });
-        const skirtMat = new THREE.MeshStandardMaterial({ color: 0x261a12, roughness: 0.75 });
+	constructor( object, domElement ) {
 
-        const floorIn = new THREE.Mesh(new THREE.PlaneGeometry(7, 8), new THREE.MeshStandardMaterial({ color: 0xe0d6c5, roughness: 0.7 }));
-        floorIn.rotation.x = -Math.PI / 2; floorIn.position.set(0, 0, -4); floorIn.receiveShadow = true;
-        shop.add(floorIn);
+		super();
 
-        const floorOut = new THREE.Mesh(new THREE.PlaneGeometry(11, 4), new THREE.MeshStandardMaterial({ color: 0xd0c9bd, roughness: 0.85 }));
-        floorOut.rotation.x = -Math.PI / 2; floorOut.position.set(0, -0.01, 2); floorOut.receiveShadow = true;
-        shop.add(floorOut);
+		this.object = object;
+		this.domElement = domElement;
+		this.domElement.style.touchAction = 'none'; // disable touch scroll
 
-        const backWall = new THREE.Mesh(new THREE.BoxGeometry(7, 4.5, 0.3), wallMat); backWall.position.set(0, 2.25, -8); backWall.receiveShadow = true;
-        const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 4.5, 8), wallMat); leftWall.position.set(-3.5, 2.25, -4); leftWall.receiveShadow = true;
-        const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 4.5, 8), wallMat); rightWall.position.set(3.5, 2.25, -4); rightWall.receiveShadow = true;
-        const ceiling = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.3, 8.4), new THREE.MeshStandardMaterial({ color: 0x5c3d28, roughness: 0.85 })); ceiling.position.set(0, 4.65, -4);
-        const pL = new THREE.Mesh(new THREE.BoxGeometry(0.55, 4.8, 0.55), wallMat); pL.position.set(-3.5, 2.4, 0.1); pL.castShadow = true; pL.receiveShadow = true;
-        const pR = new THREE.Mesh(new THREE.BoxGeometry(0.55, 4.8, 0.55), wallMat); pR.position.set(3.5, 2.4, 0.1); pR.castShadow = true; pR.receiveShadow = true;
-        const header = new THREE.Mesh(new THREE.BoxGeometry(7.55, 1.35, 0.4), wallMat); header.position.set(0, 4.12, 0.1); header.castShadow = true;
-        shop.add(backWall, leftWall, rightWall, ceiling, pL, pR, header);
+		// Set to false to disable this control
+		this.enabled = true;
 
-        // Wainscoting two-tone (bawah hijau sage gelap, trim emas, skirting gelap)
-        const wBack = new THREE.Mesh(new THREE.BoxGeometry(6.72, 1.35, 0.02), sageMat); wBack.position.set(0, 0.675, -7.84); wBack.receiveShadow = true;
-        const wLeft = new THREE.Mesh(new THREE.BoxGeometry(0.02, 1.35, 7.85), sageMat); wLeft.position.set(-3.34, 0.675, -3.925); wLeft.receiveShadow = true;
-        const wRight = new THREE.Mesh(new THREE.BoxGeometry(0.02, 1.35, 7.85), sageMat); wRight.position.set(3.34, 0.675, -3.925); wRight.receiveShadow = true;
+		// "target" sets the location of focus, where the object orbits around
+		this.target = new Vector3();
 
-        const gBack = new THREE.Mesh(new THREE.BoxGeometry(6.74, 0.06, 0.04), goldTrimMat); gBack.position.set(0, 1.36, -7.83);
-        const gLeft = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.06, 7.86), goldTrimMat); gLeft.position.set(-3.33, 1.36, -3.93);
-        const gRight = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.06, 7.86), goldTrimMat); gRight.position.set(3.33, 1.36, -3.93);
+		// Sets the 3D cursor (similar to Blender), from which the maxTargetRadius takes effect
+		this.cursor = new Vector3();
 
-        const sBack = new THREE.Mesh(new THREE.BoxGeometry(6.76, 0.16, 0.05), skirtMat); sBack.position.set(0, 0.08, -7.825);
-        const sLeft = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 7.88), skirtMat); sLeft.position.set(-3.325, 0.08, -3.94);
-        const sRight = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 7.88), skirtMat); sRight.position.set(3.325, 0.08, -3.94);
+		// How far you can dolly in and out ( PerspectiveCamera only )
+		this.minDistance = 0;
+		this.maxDistance = Infinity;
 
-        const pLBase = new THREE.Mesh(new THREE.BoxGeometry(0.59, 0.18, 0.59), skirtMat); pLBase.position.set(-3.5, 0.09, 0.1);
-        const pRBase = new THREE.Mesh(new THREE.BoxGeometry(0.59, 0.18, 0.59), skirtMat); pRBase.position.set(3.5, 0.09, 0.1);
-        const pLBand = new THREE.Mesh(new THREE.BoxGeometry(0.58, 1.35, 0.58), sageMat); pLBand.position.set(-3.5, 0.675, 0.1);
-        const pRBand = new THREE.Mesh(new THREE.BoxGeometry(0.58, 1.35, 0.58), sageMat); pRBand.position.set(3.5, 0.675, 0.1);
-        const pLGold = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.06, 0.60), goldTrimMat); pLGold.position.set(-3.5, 1.36, 0.1);
-        const pRGold = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.06, 0.60), goldTrimMat); pRGold.position.set(3.5, 1.36, 0.1);
-        shop.add(wBack, wLeft, wRight, gBack, gLeft, gRight, sBack, sLeft, sRight, pLBase, pRBase, pLBand, pRBand, pLGold, pRGold);
+		// How far you can zoom in and out ( OrthographicCamera only )
+		this.minZoom = 0;
+		this.maxZoom = Infinity;
 
-        // 3. Signboard
-        const fTex = new THREE.CanvasTexture(createWoodCanvas(512, 128, '#3a2214', '#1a0e07'));
-        const frame = new THREE.Mesh(new THREE.BoxGeometry(4.8, 1.15, 0.2), new THREE.MeshStandardMaterial({ map: fTex, roughness: 0.75 }));
-        const c = createWoodCanvas(1024, 256, '#5c3a21', '#2c180a');
-        const ctx = c.getContext('2d');
-        ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 10; ctx.strokeRect(18, 18, 988, 220);
-        ctx.font = 'bold 92px "Times New Roman", Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#1f1108'; ctx.fillText('KEDAI TOKMA', 517, 113);
-        ctx.fillStyle = '#f3d27a'; ctx.fillText('KEDAI TOKMA', 512, 108);
-        ctx.font = 'italic bold 42px Georgia, serif'; ctx.fillStyle = '#f5eedc'; ctx.fillText('~ Aurora Cyberjaya ~', 512, 188);
-        const sTex = new THREE.CanvasTexture(c); sTex.colorSpace = THREE.SRGBColorSpace;
-        const face = new THREE.Mesh(new THREE.PlaneGeometry(4.55, 0.95), new THREE.MeshStandardMaterial({ map: sTex, roughness: 0.5 }));
-        face.position.z = 0.11;
-        const sign = new THREE.Group(); sign.add(frame, face); sign.position.set(0, 4.15, 0.35);
-        shop.add(sign);
+		// Limit camera target within a spherical area around the cursor
+		this.minTargetRadius = 0;
+		this.maxTargetRadius = Infinity;
 
-        // 4. Kaunter Kiri (Badan Slat Kayu Menegak Fluted)
-        const bTex = new THREE.CanvasTexture(createWoodCanvas(512, 256, '#5c3a21', '#2c180a'));
-        const bMat = new THREE.MeshStandardMaterial({ map: bTex, roughness: 0.75 });
-        const tTex = new THREE.CanvasTexture(createWoodCanvas(512, 256, '#3a2214', '#1a0e07'));
-        const tMat = new THREE.MeshStandardMaterial({ map: tTex, roughness: 0.4 });
-        const fluteKLBody = makeFlutedMat(2.2);
-        const fluteKLSide = makeFlutedMat(1.2);
-        const fluteKRWall = makeFlutedMat(1.7);
-        const fluteKRMid = makeFlutedMat(1.7);
+		// How far you can orbit vertically, upper and lower limits.
+		// Range is 0 to Math.PI radians.
+		this.minPolarAngle = 0; // radians
+		this.maxPolarAngle = Math.PI; // radians
 
-        const kL = new THREE.Group();
-        const kLBody = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.0, 4.6), fluteKLBody); kLBody.position.set(0.475, 0.5, 0); kLBody.castShadow = true; kLBody.receiveShadow = true;
-        const kLTop = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 4.7), tMat); kLTop.position.set(0.5, 1.04, 0); kLTop.castShadow = true; kLTop.receiveShadow = true;
-        const kLTrim = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.035, 4.64), goldTrimMat); kLTrim.position.set(0.485, 0.99, 0);
-        const kLKick = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.08, 4.56), skirtMat); kLKick.position.set(0.47, 0.04, 0);
-        const kLSide = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.0, 0.95), fluteKLSide); kLSide.position.set(1.2, 0.5, -1.825); kLSide.castShadow = true; kLSide.receiveShadow = true;
-        const kLSideTop = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.08, 1.1), tMat); kLSideTop.position.set(1.25, 1.04, -1.85); kLSideTop.castShadow = true; kLSideTop.receiveShadow = true;
-        const kLSideTrim = new THREE.Mesh(new THREE.BoxGeometry(2.44, 0.035, 1.02), goldTrimMat); kLSideTrim.position.set(1.22, 0.99, -1.835);
-        kL.add(kLBody, kLTop, kLTrim, kLKick, kLSide, kLSideTop, kLSideTrim);
-        kL.position.set(-3.35, 0, -4.5);
-        shop.add(kL);
+		// How far you can orbit horizontally, upper and lower limits.
+		// If set, the interval [ min, max ] must be a sub-interval of [ - 2 PI, 2 PI ], with ( max - min < 2 PI )
+		this.minAzimuthAngle = - Infinity; // radians
+		this.maxAzimuthAngle = Infinity; // radians
 
-        // 5. Kaunter Kanan (Fluted) + POS Cashier 3D Lengkap
-        const kR = new THREE.Group();
-        const kRWall = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.0, 3.6), fluteKRWall); kRWall.position.set(-0.475, 0.5, 0); kRWall.castShadow = true; kRWall.receiveShadow = true;
-        const kRWallTop = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 3.7), tMat); kRWallTop.position.set(-0.5, 1.04, 0); kRWallTop.castShadow = true; kRWallTop.receiveShadow = true;
-        const kRMid = new THREE.Mesh(new THREE.BoxGeometry(3.35, 1.0, 0.95), fluteKRMid); kRMid.position.set(-1.675, 0.5, 1.325); kRMid.castShadow = true; kRMid.receiveShadow = true;
-        const kRMidTop = new THREE.Mesh(new THREE.BoxGeometry(3.45, 0.08, 1.1), tMat); kRMidTop.position.set(-1.725, 1.04, 1.35); kRMidTop.castShadow = true; kRMidTop.receiveShadow = true;
-        const kRMidTrim = new THREE.Mesh(new THREE.BoxGeometry(3.39, 0.035, 1.02), goldTrimMat); kRMidTrim.position.set(-1.695, 0.99, 1.335);
-        const kRMidKick = new THREE.Mesh(new THREE.BoxGeometry(3.32, 0.08, 0.92), skirtMat); kRMidKick.position.set(-1.675, 0.04, 1.325);
-        kR.add(kRWall, kRWallTop, kRMid, kRMidTop, kRMidTrim, kRMidKick);
-        kR.position.set(3.35, 0, -1.85);
-        shop.add(kR);
+		// Set to true to enable damping (inertia)
+		// If damping is enabled, you must call controls.update() in your animation loop
+		this.enableDamping = false;
+		this.dampingFactor = 0.05;
 
-        const cashMat = new THREE.MeshStandardMaterial({ color: 0x1e2229, roughness: 0.35, metalness: 0.3 });
-        const metalMat = new THREE.MeshStandardMaterial({ color: 0xc0c5ce, roughness: 0.25, metalness: 0.8 });
-        const paperMat = new THREE.MeshStandardMaterial({ color: 0xf8f8f5, roughness: 0.9 });
-        const cashier = new THREE.Group();
+		// This option actually enables dollying in and out; left as "zoom" for backwards compatibility.
+		// Set to false to disable zooming
+		this.enableZoom = true;
+		this.zoomSpeed = 1.0;
 
-        const drawer = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.11, 0.44), cashMat); drawer.position.y = 0.055;
-        const drawerLine = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.008, 0.01), metalMat); drawerLine.position.set(0, 0.06, 0.22);
-        const drawerKey = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.02, 12), metalMat);
-        drawerKey.rotation.x = Math.PI / 2; drawerKey.position.set(0.18, 0.06, 0.225);
-        const stand = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.20, 0.08), cashMat); stand.position.set(0, 0.18, -0.05);
-        const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.30, 0.035), cashMat); bezel.position.set(0, 0.32, 0.0); bezel.rotation.x = -0.15;
+		// Set to false to disable rotating
+		this.enableRotate = true;
+		this.rotateSpeed = 1.0;
 
-        const cashCanvas = document.createElement('canvas');
-        cashCanvas.width = 512; cashCanvas.height = 320;
-        const cashCtx = cashCanvas.getContext('2d');
-        const cashTex = new THREE.CanvasTexture(cashCanvas);
-        cashTex.colorSpace = THREE.SRGBColorSpace;
-        const cashDisplay = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.25), new THREE.MeshBasicMaterial({ map: cashTex }));
-        cashDisplay.position.set(0, 0.32, 0.02); cashDisplay.rotation.x = -0.15;
+		// Set to false to disable panning
+		this.enablePan = true;
+		this.panSpeed = 1.0;
+		this.screenSpacePanning = true; // if false, pan orthogonal to world-space direction camera.up
+		this.keyPanSpeed = 7.0;	// pixels moved per arrow key push
+		this.zoomToCursor = false;
 
-        const printer = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.13, 0.20), cashMat); printer.position.set(0.38, 0.065, 0.02);
-        const receipt = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.09, 0.008), paperMat); receipt.position.set(0.38, 0.16, -0.01); receipt.rotation.x = 0.25;
+		// Set to true to automatically rotate around the target
+		// If auto-rotate is enabled, you must call controls.update() in your animation loop
+		this.autoRotate = false;
+		this.autoRotateSpeed = 2.0; // 30 seconds per orbit when fps is 60
 
-        [0x25d366, 0xf3d27a, 0xe74c3c].forEach((col, i) => {
-            const b = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.015, 0.04), new THREE.MeshStandardMaterial({ color: col, roughness: 0.4 }));
-            b.position.set(-0.14 + i * 0.08, 0.115, 0.14);
-            cashier.add(b);
-        });
+		// The four arrow keys
+		this.keys = { LEFT: 'ArrowLeft', UP: 'ArrowUp', RIGHT: 'ArrowRight', BOTTOM: 'ArrowDown' };
 
-        function updateCashierScreen(totalQty, totalPrice) {
-            cashCtx.fillStyle = '#06180f'; cashCtx.fillRect(0, 0, 512, 320);
-            cashCtx.strokeStyle = '#25d366'; cashCtx.lineWidth = 8; cashCtx.strokeRect(10, 10, 492, 300);
-            cashCtx.fillStyle = '#0d3b22'; cashCtx.fillRect(18, 18, 476, 54);
-            cashCtx.fillStyle = '#f3d27a'; cashCtx.font = 'bold 26px sans-serif'; cashCtx.textAlign = 'center';
-            cashCtx.fillText('KEDAI TOKMA • POS SYSTEM', 256, 54);
-            cashCtx.fillStyle = '#8ce99a'; cashCtx.font = 'bold 34px monospace';
-            cashCtx.fillText('TROLI: ' + totalQty + ' ITEM', 256, 130);
-            cashCtx.fillStyle = '#00ff88'; cashCtx.font = 'bold 84px monospace';
-            cashCtx.fillText('RM ' + totalPrice.toFixed(2), 256, 225);
-            cashCtx.fillStyle = '#d8cebe'; cashCtx.font = '20px sans-serif';
-            cashCtx.fillText('Klik mesin untuk semak & hantar order', 256, 282);
-            cashTex.needsUpdate = true;
-        }
-        updateCashierScreen(0, 0);
+		// Mouse buttons
+		this.mouseButtons = { LEFT: MOUSE.ROTATE, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN };
 
-        cashier.add(drawer, drawerLine, drawerKey, stand, bezel, cashDisplay, printer, receipt);
-        cashier.position.set(0.45, 1.08, -0.5);
-        shop.add(cashier);
+		// Touch fingers
+		this.touches = { ONE: TOUCH.ROTATE, TWO: TOUCH.DOLLY_PAN };
 
+		// for reset
+		this.target0 = this.target.clone();
+		this.position0 = this.object.position.clone();
+		this.zoom0 = this.object.zoom;
+
+		// the target DOM element for key events
+		this._domElementKeyEvents = null;
+
+		//
+		// public methods
+		//
+
+		this.getPolarAngle = function () {
+
+			return spherical.phi;
+
+		};
+
+		this.getAzimuthalAngle = function () {
+
+			return spherical.theta;
+
+		};
+
+		this.getDistance = function () {
+
+			return this.object.position.distanceTo( this.target );
+
+		};
+
+		this.listenToKeyEvents = function ( domElement ) {
+
+			domElement.addEventListener( 'keydown', onKeyDown );
+			this._domElementKeyEvents = domElement;
+
+		};
+
+		this.stopListenToKeyEvents = function () {
+
+			this._domElementKeyEvents.removeEventListener( 'keydown', onKeyDown );
+			this._domElementKeyEvents = null;
+
+		};
+
+		this.saveState = function () {
+
+			scope.target0.copy( scope.target );
+			scope.position0.copy( scope.object.position );
+			scope.zoom0 = scope.object.zoom;
+
+		};
+
+		this.reset = function () {
+
+			scope.target.copy( scope.target0 );
+			scope.object.position.copy( scope.position0 );
+			scope.object.zoom = scope.zoom0;
+
+			scope.object.updateProjectionMatrix();
+			scope.dispatchEvent( _changeEvent );
+
+			scope.update();
+
+			state = STATE.NONE;
+
+		};
+
+		// this method is exposed, but perhaps it would be better if we can make it private...
+		this.update = function () {
+
+			const offset = new Vector3();
+
+			// so camera.up is the orbit axis
+			const quat = new Quaternion().setFromUnitVectors( object.up, new Vector3( 0, 1, 0 ) );
+			const quatInverse = quat.clone().invert();
+
+			const lastPosition = new Vector3();
+			const lastQuaternion = new Quaternion();
+			const lastTargetPosition = new Vector3();
+
+			const twoPI = 2 * Math.PI;
+
+			return function update( deltaTime = null ) {
+
+				const position = scope.object.position;
+
+				offset.copy( position ).sub( scope.target );
+
+				// rotate offset to "y-axis-is-up" space
+				offset.applyQuaternion( quat );
+
+				// angle from z-axis around y-axis
+				spherical.setFromVector3( offset );
+
+				if ( scope.autoRotate && state === STATE.NONE ) {
+
+					rotateLeft( getAutoRotationAngle( deltaTime ) );
+
+				}
+
+				if ( scope.enableDamping ) {
+
+					spherical.theta += sphericalDelta.theta * scope.dampingFactor;
+					spherical.phi += sphericalDelta.phi * scope.dampingFactor;
+
+				} else {
+
+					spherical.theta += sphericalDelta.theta;
+					spherical.phi += sphericalDelta.phi;
+
+				}
+
+				// restrict theta to be between desired limits
+
+				let min = scope.minAzimuthAngle;
+				let max = scope.maxAzimuthAngle;
+
+				if ( isFinite( min ) && isFinite( max ) ) {
+
+					if ( min < - Math.PI ) min += twoPI; else if ( min > Math.PI ) min -= twoPI;
+
+					if ( max < - Math.PI ) max += twoPI; else if ( max > Math.PI ) max -= twoPI;
+
+					if ( min <= max ) {
+
+						spherical.theta = Math.max( min, Math.min( max, spherical.theta ) );
+
+					} else {
+
+						spherical.theta = ( spherical.theta > ( min + max ) / 2 ) ?
+							Math.max( min, spherical.theta ) :
+							Math.min( max, spherical.theta );
+
+					}
+
+				}
+
+				// restrict phi to be between desired limits
+				spherical.phi = Math.max( scope.minPolarAngle, Math.min( scope.maxPolarAngle, spherical.phi ) );
+
+				spherical.makeSafe();
+
+
+				// move target to panned location
+
+				if ( scope.enableDamping === true ) {
+
+					scope.target.addScaledVector( panOffset, scope.dampingFactor );
+
+				} else {
+
+					scope.target.add( panOffset );
+
+				}
+
+				// Limit the target distance from the cursor to create a sphere around the center of interest
+				scope.target.sub( scope.cursor );
+				scope.target.clampLength( scope.minTargetRadius, scope.maxTargetRadius );
+				scope.target.add( scope.cursor );
+
+				// adjust the camera position based on zoom only if we're not zooming to the cursor or if it's an ortho camera
+				// we adjust zoom later in these cases
+				if ( scope.zoomToCursor && performCursorZoom || scope.object.isOrthographicCamera ) {
+
+					spherical.radius = clampDistance( spherical.radius );
+
+				} else {
+
+					spherical.radius = clampDistance( spherical.radius * scale );
+
+				}
+
+				offset.setFromSpherical( spherical );
+
+				// rotate offset back to "camera-up-vector-is-up" space
+				offset.applyQuaternion( quatInverse );
+
+				position.copy( scope.target ).add( offset );
+
+				scope.object.lookAt( scope.target );
+
+				if ( scope.enableDamping === true ) {
+
+					sphericalDelta.theta *= ( 1 - scope.dampingFactor );
+					sphericalDelta.phi *= ( 1 - scope.dampingFactor );
+
+					panOffset.multiplyScalar( 1 - scope.dampingFactor );
+
+				} else {
+
+					sphericalDelta.set( 0, 0, 0 );
+
+					panOffset.set( 0, 0, 0 );
+
+				}
+
+				// adjust camera position
+				let zoomChanged = false;
+				if ( scope.zoomToCursor && performCursorZoom ) {
+
+					let newRadius = null;
+					if ( scope.object.isPerspectiveCamera ) {
+
+						// move the camera down the pointer ray
+						// this method avoids floating point error
+						const prevRadius = offset.length();
+						newRadius = clampDistance( prevRadius * scale );
+
+						const radiusDelta = prevRadius - newRadius;
+						scope.object.position.addScaledVector( dollyDirection, radiusDelta );
+						scope.object.updateMatrixWorld();
+
+					} else if ( scope.object.isOrthographicCamera ) {
+
+						// adjust the ortho camera position based on zoom changes
+						const mouseBefore = new Vector3( mouse.x, mouse.y, 0 );
+						mouseBefore.unproject( scope.object );
+
+						scope.object.zoom = Math.max( scope.minZoom, Math.min( scope.maxZoom, scope.object.zoom / scale ) );
+						scope.object.updateProjectionMatrix();
+						zoomChanged = true;
+
+						const mouseAfter = new Vector3( mouse.x, mouse.y, 0 );
+						mouseAfter.unproject( scope.object );
+
+						scope.object.position.sub( mouseAfter ).add( mouseBefore );
+						scope.object.updateMatrixWorld();
+
+						newRadius = offset.length();
+
+					} else {
+
+						console.warn( 'WARNING: OrbitControls.js encountered an unknown camera type - zoom to cursor disabled.' );
+						scope.zoomToCursor = false;
+
+					}
+
+					// handle the placement of the target
+					if ( newRadius !== null ) {
+
+						if ( this.screenSpacePanning ) {
+
+							// position the orbit target in front of the new camera position
+							scope.target.set( 0, 0, - 1 )
+								.transformDirection( scope.object.matrix )
+								.multiplyScalar( newRadius )
+								.add( scope.object.position );
+
+						} else {
+
+							// get the ray and translation plane to compute target
+							_ray.origin.copy( scope.object.position );
+							_ray.direction.set( 0, 0, - 1 ).transformDirection( scope.object.matrix );
+
+							// if the camera is 20 degrees above the horizon then don't adjust the focus target to avoid
+							// extremely large values
+							if ( Math.abs( scope.object.up.dot( _ray.direction ) ) < TILT_LIMIT ) {
+
+								object.lookAt( scope.target );
+
+							} else {
+
+								_plane.setFromNormalAndCoplanarPoint( scope.object.up, scope.target );
+								_ray.intersectPlane( _plane, scope.target );
+
+							}
+
+						}
+
+					}
+
+				} else if ( scope.object.isOrthographicCamera ) {
+
+					scope.object.zoom = Math.max( scope.minZoom, Math.min( scope.maxZoom, scope.object.zoom / scale ) );
+					scope.object.updateProjectionMatrix();
+					zoomChanged = true;
+
+				}
+
+				scale = 1;
+				performCursorZoom = false;
+
+				// update condition is:
+				// min(camera displacement, camera rotation in radians)^2 > EPS
+				// using small-angle approximation cos(x/2) = 1 - x^2 / 8
+
+				if ( zoomChanged ||
+					lastPosition.distanceToSquared( scope.object.position ) > EPS ||
+					8 * ( 1 - lastQuaternion.dot( scope.object.quaternion ) ) > EPS ||
+					lastTargetPosition.distanceToSquared( scope.target ) > 0 ) {
+
+					scope.dispatchEvent( _changeEvent );
+
+					lastPosition.copy( scope.object.position );
+					lastQuaternion.copy( scope.object.quaternion );
+					lastTargetPosition.copy( scope.target );
+
+					return true;
+
+				}
+
+				return false;
+
+			};
+
+		}();
+
+		this.dispose = function () {
+
+			scope.domElement.removeEventListener( 'contextmenu', onContextMenu );
+
+			scope.domElement.removeEventListener( 'pointerdown', onPointerDown );
+			scope.domElement.removeEventListener( 'pointercancel', onPointerUp );
+			scope.domElement.removeEventListener( 'wheel', onMouseWheel );
+
+			scope.domElement.removeEventListener( 'pointermove', onPointerMove );
+			scope.domElement.removeEventListener( 'pointerup', onPointerUp );
+
+
+			if ( scope._domElementKeyEvents !== null ) {
+
+				scope._domElementKeyEvents.removeEventListener( 'keydown', onKeyDown );
+				scope._domElementKeyEvents = null;
+
+			}
+
+			//scope.dispatchEvent( { type: 'dispose' } ); // should this be added here?
+
+		};
+
+		//
+		// internals
+		//
+
+		const scope = this;
+
+		const STATE = {
+			NONE: - 1,
+			ROTATE: 0,
+			DOLLY: 1,
+			PAN: 2,
+			TOUCH_ROTATE: 3,
+			TOUCH_PAN: 4,
+			TOUCH_DOLLY_PAN: 5,
+			TOUCH_DOLLY_ROTATE: 6
+		};
+
+		let state = STATE.NONE;
+
+		const EPS = 0.000001;
+
+		// current position in spherical coordinates
+		const spherical = new Spherical();
+		const sphericalDelta = new Spherical();
+
+		let scale = 1;
+		const panOffset = new Vector3();
+
+		const rotateStart = new Vector2();
+		const rotateEnd = new Vector2();
+		const rotateDelta = new Vector2();
+
+		const panStart = new Vector2();
+		const panEnd = new Vector2();
+		const panDelta = new Vector2();
+
+		const dollyStart = new Vector2();
+		const dollyEnd = new Vector2();
+		const dollyDelta = new Vector2();
+
+		const dollyDirection = new Vector3();
+		const mouse = new Vector2();
+		let performCursorZoom = false;
+
+		const pointers = [];
+		const pointerPositions = {};
+
+		function getAutoRotationAngle( deltaTime ) {
+
+			if ( deltaTime !== null ) {
+
+				return ( 2 * Math.PI / 60 * scope.autoRotateSpeed ) * deltaTime;
+
+			} else {
+
+				return 2 * Math.PI / 60 / 60 * scope.autoRotateSpeed;
+
+			}
+
+		}
+
+		function getZoomScale( delta ) {
+
+			const normalized_delta = Math.abs( delta ) / ( 100 * ( window.devicePixelRatio | 0 ) );
+			return Math.pow( 0.95, scope.zoomSpeed * normalized_delta );
+
+		}
+
+		function rotateLeft( angle ) {
+
+			sphericalDelta.theta -= angle;
+
+		}
+
+		function rotateUp( angle ) {
+
+			sphericalDelta.phi -= angle;
+
+		}
+
+		const panLeft = function () {
+
+			const v = new Vector3();
+
+			return function panLeft( distance, objectMatrix ) {
+
+				v.setFromMatrixColumn( objectMatrix, 0 ); // get X column of objectMatrix
+				v.multiplyScalar( - distance );
+
+				panOffset.add( v );
+
+			};
+
+		}();
+
+		const panUp = function () {
+
+			const v = new Vector3();
+
+			return function panUp( distance, objectMatrix ) {
+
+				if ( scope.screenSpacePanning === true ) {
+
+					v.setFromMatrixColumn( objectMatrix, 1 );
+
+				} else {
+
+					v.setFromMatrixColumn( objectMatrix, 0 );
+					v.crossVectors( scope.object.up, v );
+
+				}
+
+				v.multiplyScalar( distance );
+
+				panOffset.add( v );
+
+			};
+
+		}();
+
+		// deltaX and deltaY are in pixels; right and down are positive
+		const pan = function () {
+
+			const offset = new Vector3();
+
+			return function pan( deltaX, deltaY ) {
+
+				const element = scope.domElement;
+
+				if ( scope.object.isPerspectiveCamera ) {
+
+					// perspective
+					const position = scope.object.position;
+					offset.copy( position ).sub( scope.target );
+					let targetDistance = offset.length();
+
+					// half of the fov is center to top of screen
+					targetDistance *= Math.tan( ( scope.object.fov / 2 ) * Math.PI / 180.0 );
+
+					// we use only clientHeight here so aspect ratio does not distort speed
+					panLeft( 2 * deltaX * targetDistance / element.clientHeight, scope.object.matrix );
+					panUp( 2 * deltaY * targetDistance / element.clientHeight, scope.object.matrix );
+
+				} else if ( scope.object.isOrthographicCamera ) {
+
+					// orthographic
+					panLeft( deltaX * ( scope.object.right - scope.object.left ) / scope.object.zoom / element.clientWidth, scope.object.matrix );
+					panUp( deltaY * ( scope.object.top - scope.object.bottom ) / scope.object.zoom / element.clientHeight, scope.object.matrix );
+
+				} else {
+
+					// camera neither orthographic nor perspective
+					console.warn( 'WARNING: OrbitControls.js encountered an unknown camera type - pan disabled.' );
+					scope.enablePan = false;
+
+				}
+
+			};
+
+		}();
+
+		function dollyOut( dollyScale ) {
+
+			if ( scope.object.isPerspectiveCamera || scope.object.isOrthographicCamera ) {
+
+				scale /= dollyScale;
+
+			} else {
+
+				console.warn( 'WARNING: OrbitControls.js encountered an unknown camera type - dolly/zoom disabled.' );
+				scope.enableZoom = false;
+
+			}
+
+		}
+
+		function dollyIn( dollyScale ) {
+
+			if ( scope.object.isPerspectiveCamera || scope.object.isOrthographicCamera ) {
+
+				scale *= dollyScale;
+
+			} else {
+
+				console.warn( 'WARNING: OrbitControls.js encountered an unknown camera type - dolly/zoom disabled.' );
+				scope.enableZoom = false;
+
+			}
+
+		}
+
+		function updateZoomParameters( x, y ) {
+
+			if ( ! scope.zoomToCursor ) {
+
+				return;
+
+			}
+
+			performCursorZoom = true;
+
+			const rect = scope.domElement.getBoundingClientRect();
+			const dx = x - rect.left;
+			const dy = y - rect.top;
+			const w = rect.width;
+			const h = rect.height;
+
+			mouse.x = ( dx / w ) * 2 - 1;
+			mouse.y = - ( dy / h ) * 2 + 1;
+
+			dollyDirection.set( mouse.x, mouse.y, 1 ).unproject( scope.object ).sub( scope.object.position ).normalize();
+
+		}
+
+		function clampDistance( dist ) {
+
+			return Math.max( scope.minDistance, Math.min( scope.maxDistance, dist ) );
+
+		}
+
+		//
+		// event callbacks - update the object state
+		//
+
+		function handleMouseDownRotate( event ) {
+
+			rotateStart.set( event.clientX, event.clientY );
+
+		}
+
+		function handleMouseDownDolly( event ) {
+
+			updateZoomParameters( event.clientX, event.clientX );
+			dollyStart.set( event.clientX, event.clientY );
+
+		}
+
+		function handleMouseDownPan( event ) {
+
+			panStart.set( event.clientX, event.clientY );
+
+		}
+
+		function handleMouseMoveRotate( event ) {
+
+			rotateEnd.set( event.clientX, event.clientY );
+
+			rotateDelta.subVectors( rotateEnd, rotateStart ).multiplyScalar( scope.rotateSpeed );
+
+			const element = scope.domElement;
+
+			rotateLeft( 2 * Math.PI * rotateDelta.x / element.clientHeight ); // yes, height
+
+			rotateUp( 2 * Math.PI * rotateDelta.y / element.clientHeight );
+
+			rotateStart.copy( rotateEnd );
+
+			scope.update();
+
+		}
+
+		function handleMouseMoveDolly( event ) {
+
+			dollyEnd.set( event.clientX, event.clientY );
+
+			dollyDelta.subVectors( dollyEnd, dollyStart );
+
+			if ( dollyDelta.y > 0 ) {
+
+				dollyOut( getZoomScale( dollyDelta.y ) );
+
+			} else if ( dollyDelta.y < 0 ) {
+
+				dollyIn( getZoomScale( dollyDelta.y ) );
+
+			}
+
+			dollyStart.copy( dollyEnd );
+
+			scope.update();
+
+		}
+
+		function handleMouseMovePan( event ) {
+
+			panEnd.set( event.clientX, event.clientY );
+
+			panDelta.subVectors( panEnd, panStart ).multiplyScalar( scope.panSpeed );
+
+			pan( panDelta.x, panDelta.y );
+
+			panStart.copy( panEnd );
+
+			scope.update();
+
+		}
+
+		function handleMouseWheel( event ) {
+
+			updateZoomParameters( event.clientX, event.clientY );
+
+			if ( event.deltaY < 0 ) {
+
+				dollyIn( getZoomScale( event.deltaY ) );
+
+			} else if ( event.deltaY > 0 ) {
+
+				dollyOut( getZoomScale( event.deltaY ) );
+
+			}
+
+			scope.update();
+
+		}
+
+		function handleKeyDown( event ) {
+
+			let needsUpdate = false;
+
+			switch ( event.code ) {
+
+				case scope.keys.UP:
+
+					if ( event.ctrlKey || event.metaKey || event.shiftKey ) {
+
+						rotateUp( 2 * Math.PI * scope.rotateSpeed / scope.domElement.clientHeight );
+
+					} else {
+
+						pan( 0, scope.keyPanSpeed );
+
+					}
+
+					needsUpdate = true;
+					break;
+
+				case scope.keys.BOTTOM:
+
+					if ( event.ctrlKey || event.metaKey || event.shiftKey ) {
+
+						rotateUp( - 2 * Math.PI * scope.rotateSpeed / scope.domElement.clientHeight );
+
+					} else {
+
+						pan( 0, - scope.keyPanSpeed );
+
+					}
+
+					needsUpdate = true;
+					break;
+
+				case scope.keys.LEFT:
+
+					if ( event.ctrlKey || event.metaKey || event.shiftKey ) {
+
+						rotateLeft( 2 * Math.PI * scope.rotateSpeed / scope.domElement.clientHeight );
+
+					} else {
+
+						pan( scope.keyPanSpeed, 0 );
+
+					}
+
+					needsUpdate = true;
+					break;
+
+				case scope.keys.RIGHT:
+
+					if ( event.ctrlKey || event.metaKey || event.shiftKey ) {
+
+						rotateLeft( - 2 * Math.PI * scope.rotateSpeed / scope.domElement.clientHeight );
+
+					} else {
+
+						pan( - scope.keyPanSpeed, 0 );
+
+					}
+
+					needsUpdate = true;
+					break;
+
+			}
+
+			if ( needsUpdate ) {
+
+				// prevent the browser from scrolling on cursor keys
+				event.preventDefault();
+
+				scope.update();
+
+			}
+
+
+		}
+
+		function handleTouchStartRotate( event ) {
+
+			if ( pointers.length === 1 ) {
+
+				rotateStart.set( event.pageX, event.pageY );
+
+			} else {
+
+				const position = getSecondPointerPosition( event );
+
+				const x = 0.5 * ( event.pageX + position.x );
+				const y = 0.5 * ( event.pageY + position.y );
+
+				rotateStart.set( x, y );
+
+			}
+
+		}
+
+		function handleTouchStartPan( event ) {
+
+			if ( pointers.length === 1 ) {
+
+				panStart.set( event.pageX, event.pageY );
+
+			} else {
+
+				const position = getSecondPointerPosition( event );
+
+				const x = 0.5 * ( event.pageX + position.x );
+				const y = 0.5 * ( event.pageY + position.y );
+
+				panStart.set( x, y );
+
+			}
+
+		}
+
+		function handleTouchStartDolly( event ) {
+
+			const position = getSecondPointerPosition( event );
+
+			const dx = event.pageX - position.x;
+			const dy = event.pageY - position.y;
+
+			const distance = Math.sqrt( dx * dx + dy * dy );
+
+			dollyStart.set( 0, distance );
+
+		}
+
+		function handleTouchStartDollyPan( event ) {
+
+			if ( scope.enableZoom ) handleTouchStartDolly( event );
+
+			if ( scope.enablePan ) handleTouchStartPan( event );
+
+		}
+
+		function handleTouchStartDollyRotate( event ) {
+
+			if ( scope.enableZoom ) handleTouchStartDolly( event );
+
+			if ( scope.enableRotate ) handleTouchStartRotate( event );
+
+		}
+
+		function handleTouchMoveRotate( event ) {
+
+			if ( pointers.length == 1 ) {
+
+				rotateEnd.set( event.pageX, event.pageY );
+
+			} else {
+
+				const position = getSecondPointerPosition( event );
+
+				const x = 0.5 * ( event.pageX + position.x );
+				const y = 0.5 * ( event.pageY + position.y );
+
+				rotateEnd.set( x, y );
+
+			}
+
+			rotateDelta.subVectors( rotateEnd, rotateStart ).multiplyScalar( scope.rotateSpeed );
+
+			const element = scope.domElement;
+
+			rotateLeft( 2 * Math.PI * rotateDelta.x / element.clientHeight ); // yes, height
+
+			rotateUp( 2 * Math.PI * rotateDelta.y / element.clientHeight );
+
+			rotateStart.copy( rotateEnd );
+
+		}
+
+		function handleTouchMovePan( event ) {
+
+			if ( pointers.length === 1 ) {
+
+				panEnd.set( event.pageX, event.pageY );
+
+			} else {
+
+				const position = getSecondPointerPosition( event );
+
+				const x = 0.5 * ( event.pageX + position.x );
+				const y = 0.5 * ( event.pageY + position.y );
+
+				panEnd.set( x, y );
+
+			}
+
+			panDelta.subVectors( panEnd, panStart ).multiplyScalar( scope.panSpeed );
+
+			pan( panDelta.x, panDelta.y );
+
+			panStart.copy( panEnd );
+
+		}
+
+		function handleTouchMoveDolly( event ) {
+
+			const position = getSecondPointerPosition( event );
+
+			const dx = event.pageX - position.x;
+			const dy = event.pageY - position.y;
+
+			const distance = Math.sqrt( dx * dx + dy * dy );
+
+			dollyEnd.set( 0, distance );
+
+			dollyDelta.set( 0, Math.pow( dollyEnd.y / dollyStart.y, scope.zoomSpeed ) );
+
+			dollyOut( dollyDelta.y );
+
+			dollyStart.copy( dollyEnd );
+
+			const centerX = ( event.pageX + position.x ) * 0.5;
+			const centerY = ( event.pageY + position.y ) * 0.5;
+
+			updateZoomParameters( centerX, centerY );
+
+		}
+
+		function handleTouchMoveDollyPan( event ) {
+
+			if ( scope.enableZoom ) handleTouchMoveDolly( event );
+
+			if ( scope.enablePan ) handleTouchMovePan( event );
+
+		}
+
+		function handleTouchMoveDollyRotate( event ) {
+
+			if ( scope.enableZoom ) handleTouchMoveDolly( event );
+
+			if ( scope.enableRotate ) handleTouchMoveRotate( event );
+
+		}
+
+		//
+		// event handlers - FSM: listen for events and reset state
+		//
+
+		function onPointerDown( event ) {
+
+			if ( scope.enabled === false ) return;
+
+			if ( pointers.length === 0 ) {
+
+				scope.domElement.setPointerCapture( event.pointerId );
+
+				scope.domElement.addEventListener( 'pointermove', onPointerMove );
+				scope.domElement.addEventListener( 'pointerup', onPointerUp );
+
+			}
+
+			//
+
+			addPointer( event );
+
+			if ( event.pointerType === 'touch' ) {
+
+				onTouchStart( event );
+
+			} else {
+
+				onMouseDown( event );
+
+			}
+
+		}
+
+		function onPointerMove( event ) {
+
+			if ( scope.enabled === false ) return;
+
+			if ( event.pointerType === 'touch' ) {
+
+				onTouchMove( event );
+
+			} else {
+
+				onMouseMove( event );
+
+			}
+
+		}
+
+		function onPointerUp( event ) {
+
+			removePointer( event );
+
+			if ( pointers.length === 0 ) {
+
+				scope.domElement.releasePointerCapture( event.pointerId );
+
+				scope.domElement.removeEventListener( 'pointermove', onPointerMove );
+				scope.domElement.removeEventListener( 'pointerup', onPointerUp );
+
+			}
+
+			scope.dispatchEvent( _endEvent );
+
+			state = STATE.NONE;
+
+		}
+
+		function onMouseDown( event ) {
+
+			let mouseAction;
+
+			switch ( event.button ) {
+
+				case 0:
+
+					mouseAction = scope.mouseButtons.LEFT;
+					break;
+
+				case 1:
+
+					mouseAction = scope.mouseButtons.MIDDLE;
+					break;
+
+				case 2:
+
+					mouseAction = scope.mouseButtons.RIGHT;
+					break;
+
+				default:
+
+					mouseAction = - 1;
+
+			}
+
+			switch ( mouseAction ) {
+
+				case MOUSE.DOLLY:
+
+					if ( scope.enableZoom === false ) return;
+
+					handleMouseDownDolly( event );
+
+					state = STATE.DOLLY;
+
+					break;
+
+				case MOUSE.ROTATE:
+
+					if ( event.ctrlKey || event.metaKey || event.shiftKey ) {
+
+						if ( scope.enablePan === false ) return;
+
+						handleMouseDownPan( event );
+
+						state = STATE.PAN;
+
+					} else {
+
+						if ( scope.enableRotate === false ) return;
+
+						handleMouseDownRotate( event );
+
+						state = STATE.ROTATE;
+
+					}
+
+					break;
+
+				case MOUSE.PAN:
+
+					if ( event.ctrlKey || event.metaKey || event.shiftKey ) {
+
+						if ( scope.enableRotate === false ) return;
+
+						handleMouseDownRotate( event );
+
+						state = STATE.ROTATE;
+
+					} else {
+
+						if ( scope.enablePan === false ) return;
+
+						handleMouseDownPan( event );
+
+						state = STATE.PAN;
+
+					}
+
+					break;
+
+				default:
+
+					state = STATE.NONE;
+
+			}
+
+			if ( state !== STATE.NONE ) {
+
+				scope.dispatchEvent( _startEvent );
+
+			}
+
+		}
+
+		function onMouseMove( event ) {
+
+			switch ( state ) {
+
+				case STATE.ROTATE:
+
+					if ( scope.enableRotate === false ) return;
+
+					handleMouseMoveRotate( event );
+
+					break;
+
+				case STATE.DOLLY:
+
+					if ( scope.enableZoom === false ) return;
+
+					handleMouseMoveDolly( event );
+
+					break;
+
+				case STATE.PAN:
+
+					if ( scope.enablePan === false ) return;
+
+					handleMouseMovePan( event );
+
+					break;
+
+			}
+
+		}
+
+		function onMouseWheel( event ) {
+
+			if ( scope.enabled === false || scope.enableZoom === false || state !== STATE.NONE ) return;
+
+			event.preventDefault();
+
+			scope.dispatchEvent( _startEvent );
+
+			handleMouseWheel( event );
+
+			scope.dispatchEvent( _endEvent );
+
+		}
+
+		function onKeyDown( event ) {
+
+			if ( scope.enabled === false || scope.enablePan === false ) return;
+
+			handleKeyDown( event );
+
+		}
+
+		function onTouchStart( event ) {
+
+			trackPointer( event );
+
+			switch ( pointers.length ) {
+
+				case 1:
+
+					switch ( scope.touches.ONE ) {
+
+						case TOUCH.ROTATE:
+
+							if ( scope.enableRotate === false ) return;
+
+							handleTouchStartRotate( event );
+
+							state = STATE.TOUCH_ROTATE;
+
+							break;
+
+						case TOUCH.PAN:
+
+							if ( scope.enablePan === false ) return;
+
+							handleTouchStartPan( event );
+
+							state = STATE.TOUCH_PAN;
+
+							break;
+
+						default:
+
+							state = STATE.NONE;
+
+					}
+
+					break;
+
+				case 2:
+
+					switch ( scope.touches.TWO ) {
+
+						case TOUCH.DOLLY_PAN:
+
+							if ( scope.enableZoom === false && scope.enablePan === false ) return;
+
+							handleTouchStartDollyPan( event );
+
+							state = STATE.TOUCH_DOLLY_PAN;
+
+							break;
+
+						case TOUCH.DOLLY_ROTATE:
+
+							if ( scope.enableZoom === false && scope.enableRotate === false ) return;
+
+							handleTouchStartDollyRotate( event );
+
+							state = STATE.TOUCH_DOLLY_ROTATE;
+
+							break;
+
+						default:
+
+							state = STATE.NONE;
+
+					}
+
+					break;
+
+				default:
+
+					state = STATE.NONE;
+
+			}
+
+			if ( state !== STATE.NONE ) {
+
+				scope.dispatchEvent( _startEvent );
+
+			}
+
+		}
+
+		function onTouchMove( event ) {
+
+			trackPointer( event );
+
+			switch ( state ) {
+
+				case STATE.TOUCH_ROTATE:
+
+					if ( scope.enableRotate === false ) return;
+
+					handleTouchMoveRotate( event );
+
+					scope.update();
+
+					break;
+
+				case STATE.TOUCH_PAN:
+
+					if ( scope.enablePan === false ) return;
+
+					handleTouchMovePan( event );
+
+					scope.update();
+
+					break;
+
+				case STATE.TOUCH_DOLLY_PAN:
+
+					if ( scope.enableZoom === false && scope.enablePan === false ) return;
+
+					handleTouchMoveDollyPan( event );
+
+					scope.update();
+
+					break;
+
+				case STATE.TOUCH_DOLLY_ROTATE:
+
+					if ( scope.enableZoom === false && scope.enableRotate === false ) return;
+
+					handleTouchMoveDollyRotate( event );
+
+					scope.update();
+
+					break;
+
+				default:
+
+					state = STATE.NONE;
+
+			}
+
+		}
+
+		function onContextMenu( event ) {
+
+			if ( scope.enabled === false ) return;
+
+			event.preventDefault();
+
+		}
+
+		function addPointer( event ) {
+
+			pointers.push( event.pointerId );
+
+		}
+
+		function removePointer( event ) {
+
+			delete pointerPositions[ event.pointerId ];
+
+			for ( let i = 0; i < pointers.length; i ++ ) {
+
+				if ( pointers[ i ] == event.pointerId ) {
+
+					pointers.splice( i, 1 );
+					return;
+
+				}
+
+			}
+
+		}
+
+		function trackPointer( event ) {
+
+			let position = pointerPositions[ event.pointerId ];
+
+			if ( position === undefined ) {
+
+				position = new Vector2();
+				pointerPositions[ event.pointerId ] = position;
+
+			}
+
+			position.set( event.pageX, event.pageY );
+
+		}
+
+		function getSecondPointerPosition( event ) {
+
+			const pointerId = ( event.pointerId === pointers[ 0 ] ) ? pointers[ 1 ] : pointers[ 0 ];
+
+			return pointerPositions[ pointerId ];
+
+		}
+
+		//
+
+		scope.domElement.addEventListener( 'contextmenu', onContextMenu );
+
+		scope.domElement.addEventListener( 'pointerdown', onPointerDown );
+		scope.domElement.addEventListener( 'pointercancel', onPointerUp );
+		scope.domElement.addEventListener( 'wheel', onMouseWheel, { passive: false } );
+
+		// force an update at start
+
+		this.update();
+
+	}
+
+}
+
+
+
+const RoundedBoxGeometry=(()=>{const {
+	BoxGeometry,
+	Vector3
+}=THREE;
+
+const _tempNormal = new Vector3();
+
+function getUv( faceDirVector, normal, uvAxis, projectionAxis, radius, sideLength ) {
+
+	const totArcLength = 2 * Math.PI * radius / 4;
+
+	// length of the planes between the arcs on each axis
+	const centerLength = Math.max( sideLength - 2 * radius, 0 );
+	const halfArc = Math.PI / 4;
+
+	// Get the vector projected onto the Y plane
+	_tempNormal.copy( normal );
+	_tempNormal[ projectionAxis ] = 0;
+	_tempNormal.normalize();
+
+	// total amount of UV space alloted to a single arc
+	const arcUvRatio = 0.5 * totArcLength / ( totArcLength + centerLength );
+
+	// the distance along one arc the point is at
+	const arcAngleRatio = 1.0 - ( _tempNormal.angleTo( faceDirVector ) / halfArc );
+
+	if ( Math.sign( _tempNormal[ uvAxis ] ) === 1 ) {
+
+		return arcAngleRatio * arcUvRatio;
+
+	} else {
+
+		// total amount of UV space alloted to the plane between the arcs
+		const lenUv = centerLength / ( totArcLength + centerLength );
+		return lenUv + arcUvRatio + arcUvRatio * ( 1.0 - arcAngleRatio );
+
+	}
+
+}
+
+class RoundedBoxGeometry extends BoxGeometry {
+
+	constructor( width = 1, height = 1, depth = 1, segments = 2, radius = 0.1 ) {
+
+		// ensure segments is odd so we have a plane connecting the rounded corners
+		segments = segments * 2 + 1;
+
+		// ensure radius isn't bigger than shortest side
+		radius = Math.min( width / 2, height / 2, depth / 2, radius );
+
+		super( 1, 1, 1, segments, segments, segments );
+
+		// if we just have one segment we're the same as a regular box
+		if ( segments === 1 ) return;
+
+		const geometry2 = this.toNonIndexed();
+
+		this.index = null;
+		this.attributes.position = geometry2.attributes.position;
+		this.attributes.normal = geometry2.attributes.normal;
+		this.attributes.uv = geometry2.attributes.uv;
+
+		//
+
+		const position = new Vector3();
+		const normal = new Vector3();
+
+		const box = new Vector3( width, height, depth ).divideScalar( 2 ).subScalar( radius );
+
+		const positions = this.attributes.position.array;
+		const normals = this.attributes.normal.array;
+		const uvs = this.attributes.uv.array;
+
+		const faceTris = positions.length / 6;
+		const faceDirVector = new Vector3();
+		const halfSegmentSize = 0.5 / segments;
+
+		for ( let i = 0, j = 0; i < positions.length; i += 3, j += 2 ) {
+
+			position.fromArray( positions, i );
+			normal.copy( position );
+			normal.x -= Math.sign( normal.x ) * halfSegmentSize;
+			normal.y -= Math.sign( normal.y ) * halfSegmentSize;
+			normal.z -= Math.sign( normal.z ) * halfSegmentSize;
+			normal.normalize();
+
+			positions[ i + 0 ] = box.x * Math.sign( position.x ) + normal.x * radius;
+			positions[ i + 1 ] = box.y * Math.sign( position.y ) + normal.y * radius;
+			positions[ i + 2 ] = box.z * Math.sign( position.z ) + normal.z * radius;
+
+			normals[ i + 0 ] = normal.x;
+			normals[ i + 1 ] = normal.y;
+			normals[ i + 2 ] = normal.z;
+
+			const side = Math.floor( i / faceTris );
+
+			switch ( side ) {
+
+				case 0: // right
+
+					// generate UVs along Z then Y
+					faceDirVector.set( 1, 0, 0 );
+					uvs[ j + 0 ] = getUv( faceDirVector, normal, 'z', 'y', radius, depth );
+					uvs[ j + 1 ] = 1.0 - getUv( faceDirVector, normal, 'y', 'z', radius, height );
+					break;
+
+				case 1: // left
+
+					// generate UVs along Z then Y
+					faceDirVector.set( - 1, 0, 0 );
+					uvs[ j + 0 ] = 1.0 - getUv( faceDirVector, normal, 'z', 'y', radius, depth );
+					uvs[ j + 1 ] = 1.0 - getUv( faceDirVector, normal, 'y', 'z', radius, height );
+					break;
+
+				case 2: // top
+
+					// generate UVs along X then Z
+					faceDirVector.set( 0, 1, 0 );
+					uvs[ j + 0 ] = 1.0 - getUv( faceDirVector, normal, 'x', 'z', radius, width );
+					uvs[ j + 1 ] = getUv( faceDirVector, normal, 'z', 'x', radius, depth );
+					break;
+
+				case 3: // bottom
+
+					// generate UVs along X then Z
+					faceDirVector.set( 0, - 1, 0 );
+					uvs[ j + 0 ] = 1.0 - getUv( faceDirVector, normal, 'x', 'z', radius, width );
+					uvs[ j + 1 ] = 1.0 - getUv( faceDirVector, normal, 'z', 'x', radius, depth );
+					break;
+
+				case 4: // front
+
+					// generate UVs along X then Y
+					faceDirVector.set( 0, 0, 1 );
+					uvs[ j + 0 ] = 1.0 - getUv( faceDirVector, normal, 'x', 'y', radius, width );
+					uvs[ j + 1 ] = 1.0 - getUv( faceDirVector, normal, 'y', 'x', radius, height );
+					break;
+
+				case 5: // back
+
+					// generate UVs along X then Y
+					faceDirVector.set( 0, 0, - 1 );
+					uvs[ j + 0 ] = getUv( faceDirVector, normal, 'x', 'y', radius, width );
+					uvs[ j + 1 ] = 1.0 - getUv( faceDirVector, normal, 'y', 'x', radius, height );
+					break;
+
+			}
+
+		}
+
+	}
+
+}
+
+
+;return RoundedBoxGeometry})();
+const T=THREE,scene=new T.Scene(),camera=new T.PerspectiveCamera(36,innerWidth/innerHeight,.05,100);
+const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
+renderer.setPixelRatio(Math.min(1.6,devicePixelRatio,Math.sqrt(1550000/innerWidth/innerHeight)));renderer.setSize(innerWidth,innerHeight);
+document.body.appendChild(renderer.domElement);
+const shop=new T.Group(),front=new T.Group();scene.add(front);
+const sky=new T.HemisphereLight(0xfffcff,0xffe2e2,1.57),keyLight=new T.DirectionalLight(0xfff3e2,1.95),rim=new T.DirectionalLight(0xd6faff,1.15);
+keyLight.position.set(6,9,5);rim.position.set(-5,3,-6);scene.add(sky,keyLight,rim);
+const candy=0xff879e,berry=0xe95880,aqua=0x51c9cd,mint=0xb4e8dc,lemon=0xffcf55,cream=0xfff9e9,lime=0xc8df76,peach=0xffc1ba,skyblue=0x83d9ed;
+const palette=[aqua,0xffbfd3,lemon,0xacf0e9,lime,candy,lemon,0xaff1ea,aqua,0xffbbd2,lime,lemon,aqua];
+const mats=new Map(),shapes=new Map();
+function mat(c){if(typeof c!=='number')return c;if(!mats.has(c))mats.set(c,new T.MeshPhongMaterial({color:c,shininess:36,specular:0x414141}));return mats.get(c)}
+const tMat=mat(lemon);
+let root=front;
+function add(g,c,x,y,z){const o=new T.Mesh(g,mat(c));o.position.set(x,y,z);root.add(o);return o}
+function box(c,x,y,z,w,h,d,r=.05){
+ const k=[w,h,d,r].join();if(!shapes.has(k))shapes.set(k,new RoundedBoxGeometry(w,h,d,2,r));return add(shapes.get(k),c,x,y,z)
+}
+const sphere=new T.SphereGeometry(1,24,16);
+function ball(c,x,y,z,a,b=a,d=a){const o=add(sphere,c,x,y,z);o.scale.set(a,b,d);return o}
+function turn(c,x,y,z,p){return add(new T.LatheGeometry(p.map(a=>new T.Vector2(...a)),32),c,x,y,z)}
+function line(c,r,pts){const curve=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p)));return add(new T.TubeGeometry(curve,Math.max(10,pts.length*4),r,9,false),c,0,0,0)}
+function slab(path,c,x,y,z,d,b){return add(new T.ExtrudeGeometry(path,{depth:d,bevelSize:b,bevelThickness:b,bevelSegments:4,curveSegments:18}),c,x,y,z)}
+function pill(c,x,y,z,w,h,d,r,b=.024){
+ const f=new T.Shape(),a=w/2,t=h/2;
+ f.moveTo(-a+r,-t);f.lineTo(a-r,-t);f.quadraticCurveTo(a,-t,a,-t+r);f.lineTo(a,t-r);f.quadraticCurveTo(a,t,a-r,t);f.lineTo(-a+r,t);f.quadraticCurveTo(-a,t,-a,t-r);f.lineTo(-a,-t+r);f.quadraticCurveTo(-a,-t,-a+r,-t);return slab(f,c,x,y,z,d,b)
+}
+function texture(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return new T.MeshBasicMaterial({map:t,transparent:true,depthWrite:false})}
+const fade=texture(128,128,p=>{let g=p.createRadialGradient(64,64,2,64,64,64);g.addColorStop(0,'#501328b0');g.addColorStop(.48,'#722b4666');g.addColorStop(1,'#6b284200');p.fillStyle=g;p.fillRect(0,0,128,128)});
+function shade(x,y,z,w,d){add(new T.PlaneGeometry(w,d),fade,x,y,z).rotation.x=-Math.PI/2}
+function plaque(text,c,x,y,z,w,h,size=100){
+ const label=texture(1536,300,(p,W,H)=>{p.textAlign='center';p.textBaseline='middle';p.font='900 '+size+'px sans-serif';p.lineJoin='round';p.lineWidth=13;for(let i=16;i>=0;i-=2){p.strokeStyle=p.fillStyle=i?'#b94561':'#fffaf3';p.strokeText(text,768-i*.35,140+i,1430);p.fillText(text,768-i*.35,140+i,1430)}});
+ add(new T.PlaneGeometry(w,h),label,x,y,z)
+}
+shade(0,-.34,0,12,7);
+box(berry,0,-.222,-.25,8.62,.22,5.12,.105);box(candy,0,-.098,-.25,8.76,.23,5.21,.114);
+box(peach,0,1.72,-.95,6.67,3.44,3.55,.19);
+box(cream,0,1.75,.87,6.23,3.4,.3,.13);
+const crown=new T.Shape();crown.moveTo(-3.21,3.25);crown.lineTo(3.21,3.25);crown.lineTo(3.21,4.97);crown.lineTo(2.52,4.97);crown.bezierCurveTo(.88,5.87,-.88,5.87,-2.52,4.97);crown.lineTo(-3.21,4.97);crown.closePath();
+slab(crown,cream,0,0,-2.52,3.48,.08);
+const topEdge=[];for(let i=-18;i<=18;i++){let x=i*.14;topEdge.push([x,5.73-.675*(i/18)**2,1.055])}
+line(aqua,.092,[[-3.39,5.055,1.055],[-2.82,5.055,1.055],...topEdge,[2.82,5.055,1.055],[3.39,5.055,1.055]]);
+for(let i=-1;i<=1;i++)ball(cream,i*.61,5.3-.058*Math.abs(i),1.065,.146);
+pill(0xe49430,0,4.357,1.045,4.49,1.18,.14,.58,.06);
+pill(lemon,0,4.39,1.17,4.5,1.17,.09,.57,.058);
+pill(candy,0,4.39,1.295,4.27,.976,.075,.487,.033);
+plaque('KEDAI TOKMA',cream,0,4.39,1.421,4.06,.85,197);
+box(aqua,0,3.55,.98,6.96,.18,.42,.09);
+const glass=mat(0x785461);glass.shininess=85;
+for(const s of [-1,1]){
+ const x=s*3.11;
+ turn(cream,x,3.5,.89,[[0,0],[.284,0],[.284,1.53],[0,1.53]]);
+ ball(aqua,x,5.075,.89,.322,.34,.322);
+ turn(aqua,x,4.97,.89,[[0,0],[.37,0],[.39,.06],[.375,.128],[0,.128]]);
+ for(let i=0;i<2;i++){
+  const X=x+s*(i-.5)*.19;
+  turn(i?0xffb939:lemon,X,.02,1.06,[[0,0],[.155,0],[.155,.13],[.13,.2],[.13,3.47],[0,3.47]])
+ }
+ box(lemon,s*1.86,.167,1.075,2.14,.31,.45,.105);
+ const X=s*1.818;
+ pill(aqua,X,1.665,1.036,1.99,2.34,.075,.29);
+ pill(cream,X,1.665,1.129,1.858,2.22,.08,.285);
+ pill(glass,X,1.696,1.215,1.628,1.986,.025,.268);
+ for(let j=-1;j<=1;j++)box(cream,X+j*.39,1.691,1.271,.041,1.97,.05);
+ for(let j=-1;j<=1;j++)box(cream,X,1.68+j*.49,1.277,1.62,.045,.044);
+ box(aqua,X,.529,1.19,2.12,.135,.45,.066);
+ pill(candy,X,1.963,1.31,1.11,.376,.061,.186);
+ plaque(s<0?'KUIH':'SARAPAN',cream,X,1.964,1.404,1,.3,208);
+ const px=s*3.438;shade(px,.022,1.52,1.2,.8);
+ ball(s<0?aqua:lime,px,.34,1.55,.376,.337,.342);
+ for(let j=-1;j<=1;j++)ball(j?0x90ba52:0x639733,px+.146*j,.761,1.55+.047*j,.079,.225,.085).rotation.z=-j*.89+.15
+}
+pill(0xed9330,0,1.433,1.08,1.372,2.785,.11,.18);
+pill(lemon,0,1.426,1.21,1.233,2.694,.095,.2);
+pill(glass,0,1.961,1.323,.94,1.412,.045,.32);
+pill(0xe9952d,0,.643,1.324,.943,.718,.046,.12);
+pill(lemon,0,.61,1.374,.841,.614,.03,.09);
+ball(0xbe593d,.458,1.16,1.42,.084);
+for(let i=0;i<2;i++)ball(i?candy:peach,0,1.729+i*.509,1.394,.175,.175,.049);
+const width=.591;
+for(let j=-6;j<=6;j++){
+ const path=new T.Shape();path.moveTo(-.265,0);path.lineTo(.265,0);path.lineTo(.265,-.15);path.bezierCurveTo(.265,-.499,-.265,-.499,-.265,-.15);path.closePath();
+ const cap=slab(path,palette[j+6],j*width,2.919,2.036,.065,.03);
+ const vertices=[],faces=[],steps=18;
+ for(let k=0;k<=steps;k++){
+  let t=k/steps,y=2.915+.53*t,z=2.099-1.19*(Math.sqrt(t*t+.047)-.217);
+  for(let side of [-1,1])vertices.push((j*width+side*.295)*(1-.125*t),y,z);
+  if(k){let n=k*2;faces.push(n-2,n-1,n,n,n-1,n+1)}
+ }
+ const fabric=new T.BufferGeometry();fabric.setAttribute('position',new T.Float32BufferAttribute(vertices,3));fabric.setIndex(faces);fabric.computeVertexNormals();
+ add(fabric,palette[j+6],0,0,0);
+ cap.geometry.computeVertexNormals()
+}
+shade(2.38,.022,1.878,1.48,.84);
+turn(aqua,2.38,.025,1.849,[[0,0],[.38,0],[.397,.045],[.333,.085],[.2,.15],[.11,.323],[.09,.514],[.142,.599],[.52,.64],[.57,.69],[.557,.766],[0,.766]]);
+for(let i=0;i<3;i++)for(let j=0;j<2+(i===1?2:0);j++){
+ const x=2.38+.286*(i-1),z=1.83+(i===1?-.133:.07),y=.861+j*.135,c=[lemon,candy,lime][(i+j)%3];
+ ball(cream,x,y,z,.137,.042,.137);for(const s of [-1,1])ball(c,x,y+s*.035,z,.143,.042,.143)
+}
+root=shop;
+box(0xffeddd,0,-.09,-3.28,7.08,.17,10.3);
+const tile=texture(128,128,p=>{p.fillStyle='#fff5e8';p.fillRect(0,0,128,128);p.fillStyle='#ffdcd9';p.fillRect(0,0,64,64);p.fillRect(64,64,64,64)});
+tile.map.wrapS=tile.map.wrapT=T.RepeatWrapping;tile.map.repeat.set(5,8);
+add(new T.PlaneGeometry(7,10.22),tile,0,.001,-3.21).rotation.x=-Math.PI/2;
+box(cream,0,2.3,-8.02,7.2,4.64,.27);
+box(0xfff6ef,0,4.58,-3.4,7.3,.19,10.34);
+for(const s of [-1,1]){
+ box(cream,s*3.56,2.22,-3.29,.29,4.63,10.3);
+ box(mint,s*3.42,.664,-3.29,.082,1.32,10.3);
+ box(aqua,s*3.392,1.32,-3.29,.095,.076,10.3);
+ for(let j=0;j<12;j++)box(palette[j%13],s*3.356,4.17,.99-.788*j,.208,.607,.791,.095)
+}
+box(mint,0,.652,-7.89,7,1.31,.099);
+for(let j=0;j<13;j++)box(palette[j],(j-6)*.528,4.175,-7.746,.53,.62,.32,.154);
+function counter(x,z,w,d,c){
+ shade(x,.012,z,w*1.5,d*1.82);
+ box(c,x,.506,z,w,1,d,.185);box(lemon,x,.93,z,w+.032,.105,d+.05,.049);box(cream,x,1.016,z,w+.138,.128,d+.144,.064);
+ for(let j=0;j<Math.floor((Math.max(w,d)-.26)/.168);j++){
+  const u=(j-(Math.floor((Math.max(w,d)-.26)/.168)-1)/2)*.168;
+  if(w>d)box(peach,x+u,.507,z+d/2,.111,.707,.092,.044);
+  else box(mint,x+w/2,.507,z+u,.111,.707,.092,.044)
+ }
+}
+counter(1.685,-.524,3.346,.95,candy);counter(-2.838,-4.11,1.037,5.09,aqua);
+for(const [x,z] of [[1.35,-.5],[2.05,-.5],[2.75,-.5],[-2.8,-2.25],[-2.55,-3.1],[-2.55,-3.95]]){
+ shade(x,1.083,z,.722,.65);turn(lemon,x,1.086,z,[[0,0],[.239,0],[.302,.035],[.3,.054],[0,.044]])}
+for(let j=0;j<3;j++){
+ const x=.74+.961*j;
+ pill(mint,x,1.58,-7.826,.907,2.93,.107,.438);
+ for(const y of [.39,1.016,1.65,2.366])box(aqua,x,y,-7.56,.965,.082,.606,.041);
+ for(const y of [.437,1.063])for(let i=0;i<3;i++){
+  const X=x+(i-1)*.254;
+  turn(palette[j*3+i],X,y,-7.47,[[0,0],[.093,0],[.103,.18],[.088,.225],[0,.225]]);ball(cream,X,y+.239,-7.47,.109,.039,.109)
+ }
+}
+for(const [x,z,c] of [[-2.15,-3.5,candy],[1.74,-1.03,aqua],[1.57,-6.56,lemon]]){
+ box(aqua,x,3.959,z,.027,1.1,.027);
+ turn(c,x,3.008,z,[[.337,0],[.346,.073],[.322,.194],[.252,.307],[.14,.38],[0,.41]]);
+ ball(new T.MeshBasicMaterial({color:0xffefb4}),x,3.01,z,.146);
+}
+
+for(let j=0;j<5;j++)box(cream,0,4.425,.54-1.82*j,6.86,.105,.148,.05);
+for(const side of [-1,1]){
+ for(let j=0;j<13;j++)box(0xa3d6cc,side*3.367,.64,1.16-j*.71,.065,1.2,.08,.031);
+}
+const pool=texture(128,128,p=>{const g=p.createRadialGradient(64,64,1,64,64,64);g.addColorStop(0,'#ffc65998');g.addColorStop(1,'#ffc65900');p.fillStyle=g;p.fillRect(0,0,128,128)});
+for(const [x,z] of [[-2.15,-3.5],[1.74,-1.03],[1.57,-6.56]]){
+ add(new T.PlaneGeometry(2.72,2.72),pool,x,4.47,z).rotation.x=Math.PI/2;
+ turn(lemon,x,4.31,z,[[0,0],[.08,.015],[.16,.11],[.16,.15],[0,.15]])
+}
+const carpet=pill(candy,0,.021,1.23,2.09,.92,.01,.44,.009);carpet.rotation.x=-Math.PI/2;
+const rug=pill(peach,0,.043,1.23,1.93,.771,.01,.375,.009);rug.rotation.x=-Math.PI/2;
+
+const cashier=new T.Group();shop.add(cashier);cashier.position.set(.51,1.08,-.49);
+root=cashier;
+const teal=0x299da3,rose=0xe66b8a,vanilla=0xfff4db;
+box(teal,0,.022,0,.746,.044,.544,.022);
+box(aqua,0,.096,0,.78,.162,.566,.066);
+box(cream,0,.171,0,.776,.061,.557,.03);
+box(teal,0,.098,.282,.658,.106,.017,.008);
+box(candy,0,.099,.296,.64,.094,.032,.016);
+box(lemon,0,.106,.322,.191,.032,.044,.015);
+ball(cream,.254,.098,.317,.02,.02,.009);
+box(rose,0,.23,.022,.74,.105,.47,.046);
+box(candy,0,.254,.013,.746,.098,.46,.044);
+box(cream,-.09,.34,-.114,.165,.214,.106,.045);
+box(lemon,-.09,.362,-.109,.19,.045,.118,.02);
+const head=new T.Group();cashier.add(head);head.position.set(-.092,.592,-.108);head.rotation.x=-.185;
+root=head;
+pill(teal,0,0,-.056,.586,.393,.065,.069,.018);
+pill(aqua,0,.005,.004,.594,.395,.039,.068,.017);
+pill(vanilla,0,.005,.051,.542,.349,.012,.051,.009);
+const cashCanvas=document.createElement('canvas');cashCanvas.width=768;cashCanvas.height=480;
+const cashCtx=cashCanvas.getContext('2d'),cashTex=new T.CanvasTexture(cashCanvas);
+cashTex.colorSpace=T.SRGBColorSpace;cashTex.anisotropy=4;
+add(new T.PlaneGeometry(.515,.316),new T.MeshBasicMaterial({map:cashTex,transparent:true}),0,.005,.076);
+function updateCashierScreen(totalQty,totalPrice){
+ const p=cashCtx;
+ p.clearRect(0,0,768,480);p.save();p.beginPath();p.roundRect(0,0,768,480,48);p.clip();
+ p.fillStyle='#fffae9';p.fillRect(0,0,768,480);
+ p.fillStyle='#a42c56';p.fillRect(0,0,768,114);
+ p.fillStyle='#fff2d0';p.font='900 58px sans-serif';p.fillText('TokMa',37,78);
+ p.textAlign='right';p.font='bold 48px sans-serif';p.fillText(totalQty+' item',730,76);
+ p.textAlign='center';p.fillStyle='#154e50';p.font='900 132px sans-serif';p.fillText('RM '+totalPrice.toFixed(2),384,294,720);
+ p.fillStyle='#ffda80';p.fillRect(0,355,768,125);p.fillStyle='#6b3541';p.font='bold 51px sans-serif';p.fillText('Semak troli  →',384,435);p.restore();
+ cashTex.needsUpdate=true;
+}
+updateCashierScreen(0,0);
+root=cashier;
+for(let i=0;i<4;i++)for(let j=0;j<3;j++){
+ const x=-.296+i*.107,z=.048+j*.075;
+ box(rose,x,.308,z,.094,.029,.063,.014);
+ box(i===3?[aqua,lime,lemon][j]:vanilla,x,.326,z,.087,.035,.058,.016);
+}
+box(vanilla,.231,.334,.119,.199,.08,.209,.035);
+box(teal,.231,.376,.118,.161,.012,.053,.005);
+box(aqua,.231,.393,.118,.145,.032,.042,.014);
+box(aqua,.254,.406,-.12,.193,.223,.212,.044);
+box(mint,.254,.49,-.12,.199,.087,.213,.038);
+box(teal,.254,.534,-.119,.159,.012,.043,.006);
+ball(lemon,.254,.42,-.01,.022,.022,.01);
+const slip=texture(192,256,p=>{p.fillStyle='#fffbee';p.fillRect(0,0,192,256);p.fillStyle='#ac4961';p.font='bold 35px sans-serif';p.textAlign='center';p.fillText('TokMa',96,47);p.fillStyle='#546c6b';for(let i=0;i<6;i++){p.fillRect(22,72+21*i,64+i%3*15,5);p.fillRect(134,72+21*i,34,5)}for(let i=0;i<24;i++)p.fillRect(23+i*6,208,2+i%3,26)});
+slip.side=T.DoubleSide;
+const receiptGeo=new T.PlaneGeometry(.129,.18,1,14),vp=receiptGeo.attributes.position;
+for(let i=0;i<vp.count;i++){const v=vp.getY(i)+.09;vp.setXYZ(i,vp.getX(i),v,-.042*Math.sin(v*19)+.22*v)}
+add(receiptGeo,slip,.254,.534,-.12);
+root=shop;shade(.51,1.081,-.49,1.13,.86);
         function playBeep() {
             try {
                 const aCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -548,71 +2133,6 @@
                 osc.start(); osc.stop(aCtx.currentTime + 0.18);
             } catch (e) {}
         }
-
-        // 6. Rak Belakang
-        const rak = new THREE.Group();
-        const rPostG = new THREE.BoxGeometry(0.1, 2.6, 0.1);
-        [[-1.5, 1.3, -0.28], [1.5, 1.3, -0.28], [-1.5, 1.3, 0.28], [1.5, 1.3, 0.28]].forEach(([x,y,z]) => {
-            const p = new THREE.Mesh(rPostG, tMat); p.position.set(x,y,z); rak.add(p);
-        });
-        const rBack = new THREE.Mesh(new THREE.BoxGeometry(3.1, 2.6, 0.04), tMat); rBack.position.set(0, 1.3, -0.28); rak.add(rBack);
-        const rShelf = new THREE.BoxGeometry(3.02, 0.07, 0.54);
-        [0.25, 0.95, 1.65, 2.35].forEach(y => {
-            const s = new THREE.Mesh(rShelf, bMat); s.position.set(0, y, 0); rak.add(s);
-        });
-        rak.position.set(1.7, 0, -7.55);
-        shop.add(rak);
-
-        // --- DEKORASI KEDAI ---
-        // Lantai Tiles
-        const tileCanvas = document.createElement('canvas');
-        tileCanvas.width = 256; tileCanvas.height = 256;
-        const tCtx = tileCanvas.getContext('2d');
-        tCtx.fillStyle = '#e5dac6'; tCtx.fillRect(0, 0, 256, 256);
-        tCtx.fillStyle = '#d9cbb4'; tCtx.fillRect(0, 0, 128, 128); tCtx.fillRect(128, 128, 128, 128);
-        tCtx.strokeStyle = '#c4b49a'; tCtx.lineWidth = 2; tCtx.strokeRect(0, 0, 128, 128); tCtx.strokeRect(128, 128, 128, 128);
-        const tileTex = new THREE.CanvasTexture(tileCanvas);
-        tileTex.wrapS = tileTex.wrapT = THREE.RepeatWrapping; tileTex.repeat.set(7, 8);
-        floorIn.material.map = tileTex; floorIn.material.color.setHex(0xffffff); floorIn.material.needsUpdate = true;
-
-        // Lampu Gantung Warm
-        function addPendantLight(x, z) {
-            const g = new THREE.Group();
-            const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.1, 8), new THREE.MeshStandardMaterial({ color: 0x222222 }));
-            cord.position.y = -0.55;
-            const shade = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.25, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0x2f2318, side: THREE.DoubleSide, roughness: 0.6 }));
-            shade.position.y = -1.1;
-            const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfff3c4 }));
-            bulb.position.y = -1.16;
-            const pLight = new THREE.PointLight(0xffcfa0, 9.5, 11); pLight.position.y = -1.25;
-            g.add(cord, shade, bulb, pLight); g.position.set(x, 4.5, z);
-            shop.add(g);
-        }
-        addPendantLight(-2.3, -2.8);
-        addPendantLight(1.6, -0.8);
-        addPendantLight(1.7, -6.2);
-
-        // Pokok Hiasan Berpasu
-        function addPlant(x, z) {
-            const g = new THREE.Group();
-            const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.19, 0.48, 12), new THREE.MeshStandardMaterial({ color: 0xb56547, roughness: 0.85 }));
-            pot.position.y = 0.24;
-            const soil = new THREE.Mesh(new THREE.CircleGeometry(0.23, 12), new THREE.MeshStandardMaterial({ color: 0x3b2618 }));
-            soil.rotation.x = -Math.PI / 2; soil.position.y = 0.485;
-            const leafMat = new THREE.MeshStandardMaterial({ color: 0x3d7a3c, roughness: 0.7 });
-            for (let i = 0; i < 6; i++) {
-                const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.55, 6), leafMat);
-                const angle = (i / 6) * Math.PI * 2;
-                leaf.position.set(Math.cos(angle) * 0.12, 0.72 + (i % 2) * 0.12, Math.sin(angle) * 0.12);
-                leaf.rotation.z = Math.cos(angle) * 0.35; leaf.rotation.x = Math.sin(angle) * 0.35;
-                g.add(leaf);
-            }
-            const topLeaf = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.65, 6), leafMat); topLeaf.position.y = 0.92;
-            g.add(pot, soil, topLeaf); g.position.set(x, 0, z);
-            shop.add(g);
-        }
-        addPlant(-3.05, 0.65);
-        addPlant(3.05, 0.65);
 
         // Papan Menu Harian (Dinding Belakang Kiri)
         const boardCanvas = document.createElement('canvas');
@@ -641,15 +2161,17 @@
         shop.add(menuBoard);
 
         // Papan Kalendar Tempahan Tokma (Dinding Kanan)
-        const kalendarBulan = 'Disember 2026';
-        const tempahan = [
-            { day: 22, date: '22.12.2026', time: '7:45 AM', item: 'Bihun Goreng Kanak-Kanak', pax: '20 pax' },
-            { day: 24, date: '24.12.2026', time: '8:00 AM', item: 'Nasi Lemak', pax: '20 pax' }
-        ];
-
+        const myDate=(extra=0)=>new Date(Date.now()+28800000+extra*86400000).toISOString().slice(0,10);
+        const calMonth=myDate().slice(0,7);
+        const firstDay=new Date(calMonth+'-01T00:00:00Z');
+        const kalendarBulan=firstDay.toLocaleDateString('ms-MY',{timeZone:'UTC',month:'long',year:'numeric'});
+        document.getElementById('calMonthTitle').textContent=kalendarBulan;
+        document.getElementById('bookDate').min=myDate(1);
+        let tempahan=[],calendarLoaded=false;
         const calCanvas = document.createElement('canvas');
         calCanvas.width = 768; calCanvas.height = 512;
         const cCtx = calCanvas.getContext('2d');
+        function paintMonth(){
         cCtx.fillStyle = '#1b241f'; cCtx.fillRect(0, 0, 768, 512);
         cCtx.strokeStyle = '#d4af37'; cCtx.lineWidth = 10; cCtx.strokeRect(14, 14, 740, 484);
         cCtx.fillStyle = '#f3d27a'; cCtx.font = 'bold 34px Georgia, serif'; cCtx.textAlign = 'center';
@@ -659,15 +2181,15 @@
         cCtx.font = 'bold 18px sans-serif'; cCtx.fillStyle = '#8ce99a';
         for (let i = 0; i < 7; i++) cCtx.fillText(daysHeader[i], 88 + i * 98, 102);
 
-        const startDay = 2; // 1 Disember 2026 = Selasa
-        const totalDays = 31;
+        const startDay = firstDay.getUTCDay();
+        const totalDays = new Date(Date.UTC(firstDay.getUTCFullYear(),firstDay.getUTCMonth()+1,0)).getUTCDate();
         const bookedDays = new Set(tempahan.map(t => t.day));
         for (let d = 1; d <= totalDays; d++) {
             const idx = startDay + (d - 1);
             const col = idx % 7;
             const row = Math.floor(idx / 7);
             const x = 44 + col * 98;
-            const y = 118 + row * 56;
+            const y = 114 + row * 51;
             const isBooked = bookedDays.has(d);
             cCtx.fillStyle = isBooked ? '#d4af37' : '#26332c';
             cCtx.fillRect(x, y, 88, 46);
@@ -680,12 +2202,14 @@
         }
 
         cCtx.fillStyle = '#f3d27a'; cCtx.font = 'bold 19px sans-serif'; cCtx.textAlign = 'left';
-        tempahan.forEach((t, i) => {
-            cCtx.fillText('• ' + t.day + ' Dis (' + t.time + '): ' + t.pax + ' ' + t.item, 48, 424 + i * 30);
+        tempahan.slice(0,2).forEach((t, i) => {
+            cCtx.fillText('• ' + t.day + ' (' + t.time + '): ' + t.item, 48, 436 + i * 26, 590);
         });
         cCtx.fillStyle = '#b8aa99'; cCtx.font = 'italic 16px sans-serif'; cCtx.textAlign = 'right';
         cCtx.fillText('Klik papan untuk detail', 722, 480);
 
+        }
+        paintMonth();
         const calTex = new THREE.CanvasTexture(calCanvas); calTex.colorSpace = THREE.SRGBColorSpace;
         const calFrame = new THREE.Mesh(new THREE.BoxGeometry(2.85, 1.92, 0.08), tMat);
         const calFace = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 1.8), new THREE.MeshStandardMaterial({ map: calTex, roughness: 0.75 }));
@@ -786,7 +2310,7 @@
             pctx.textAlign = 'center';
             pctx.textBaseline = 'middle';
             pctx.fillStyle = isOut ? '#ffffff' : '#8ce99a';
-            pctx.fillText(isOut ? 'HABIS' : Number.isInteger(item.remaining) ? 'Baki '+item.remaining : stockState, 128, 43, 213);
+            pctx.fillText(isOut ? 'HABIS' : Number.isInteger(item.remaining) ? 'STOK '+item.remaining : stockState, 128, 43, 213);
 
             const pTex = new THREE.CanvasTexture(pc);
             pTex.colorSpace = THREE.SRGBColorSpace;
@@ -802,7 +2326,7 @@
         let stockState='Menyemak', stockRequest;
         const sprites = [];
         menuItems.forEach(item => {
-            const tex = loader.load(item.img);
+            const tex = loader.load(tokmaTextures[item.img],()=>dirty=true);
             tex.colorSpace = THREE.SRGBColorSpace;
             const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
                 map: tex,
@@ -822,33 +2346,34 @@
         });
 
         // 8. Controls, Quick View Glide & WASD Walk (dengan Sempadan)
-        const controls = new OrbitControls(camera, renderer.domElement);
-        controls.target.set(0, 1.8, -2);
-        controls.enableDamping = true;
-        controls.minDistance = 0.5;
-        controls.maxDistance = 13;
-        controls.maxPolarAngle = Math.PI / 2.05;
-        controls.minPolarAngle = 0.35;
 
-        const quickViews = {
-            depan: { pos: new THREE.Vector3(0, 3.2, 10), target: new THREE.Vector3(0, 1.8, -2) },
-            lauk: { pos: new THREE.Vector3(-0.2, 2.2, -0.8), target: new THREE.Vector3(-2.6, 1.35, -3.1) },
-            kuihPos: { pos: new THREE.Vector3(1.5, 2.15, 2.4), target: new THREE.Vector3(1.55, 1.25, -0.5) },
-            rakKalendar: { pos: new THREE.Vector3(-0.6, 2.35, -3.1), target: new THREE.Vector3(2.1, 2.0, -6.2) }
-        };
-        let camGoal = null;
-        const qvBtns = document.querySelectorAll('.qv-btn');
-        function setActiveQv(viewKey) {
-            qvBtns.forEach(b => b.classList.toggle('active', b.dataset.view === viewKey));
-        }
-        qvBtns.forEach(btn => {
-            btn.addEventListener('click', () => {
-                const view = quickViews[btn.dataset.view];
-                if (!view) return;
-                camGoal = { pos: view.pos.clone(), target: view.target.clone() };
-                setActiveQv(btn.dataset.view);
-            });
-        });
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.enablePan=false;controls.minDistance=.7;controls.maxDistance=45;
+controls.minPolarAngle=.7;controls.maxPolarAngle=Math.PI/2;
+const V=T.Vector3;
+let dirty=true,camGoal=null,current='depan';
+const qvBtns=document.querySelectorAll('.qv-btn');
+function setActiveQv(k){qvBtns.forEach(b=>b.classList.toggle('active',b.dataset.view===k))}
+function view(k){
+ const aspect=camera.aspect,portrait=aspect<.95,out=k==='depan';
+ current=k;setActiveQv(k);front.visible=out;shop.visible=!out;sprites.forEach(s=>s.visible=!out);
+ document.getElementById('info').textContent=out?'Tekan pintu untuk masuk':k==='pos'?'Tekan mesin untuk semak troli':'Tekan papan MENU TOKMA';
+ camera.fov=out?35:portrait?69:55;camera.updateProjectionMatrix();
+ const dist=Math.max(4.17,4.99/aspect)/Math.tan(camera.fov*Math.PI/360);
+ const poses={pos:[[portrait ? .51 : .82,portrait?1.99:1.937,portrait?1.16:.77],[.51,1.461,-.49]],depan:[[-dist*.153,3.57+dist*.095,dist+1.18],[0,2.755,0]],inside:[[0,2.02,portrait?5.5:3.65],[0,1.81,-3.78]],lauk:[[portrait?1.48:-.2,2.2,-1.8],[-2.6,1.35,-3.1]],kuihPos:[[1.55,2.16,portrait?4.74:2.47],[1.55,1.25,-.5]],rakKalendar:[[-.6,2.35,portrait?-.2:-3.1],[2.1,2,-6.2]]};
+ const [pos,target]=poses[k];controls.minAzimuthAngle=out?-.72:-Infinity;controls.maxAzimuthAngle=out?.72:Infinity;
+ camera.position.set(...pos);controls.target.set(...target);controls.update();dirty=true
+}
+qvBtns.forEach(btn=>btn.onclick=()=>view(btn.dataset.view));
+controls.addEventListener('change',()=>dirty=true);
+let tap;
+renderer.domElement.addEventListener('pointerdown',e=>tap=[e.clientX,e.clientY]);
+renderer.domElement.addEventListener('pointerup',e=>{
+ if(!front.visible||!tap||Math.hypot(e.clientX-tap[0],e.clientY-tap[1])>10)return;
+ const r=new T.Raycaster();r.setFromCamera({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight},camera);
+ if(r.intersectObject(front,true).length)view('inside')
+});
+view('inside');
         controls.addEventListener('start', () => { camGoal = null; });
 
         const keys = {};
@@ -864,7 +2389,7 @@
         const fwd = new THREE.Vector3();
         const right = new THREE.Vector3();
         function updateWalk() {
-            const speed = 0.12;
+            if(front.visible||!Object.values(keys).some(Boolean))return;const speed=.085;
             camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
             right.crossVectors(fwd, camera.up).normalize();
             if (keys['KeyW'] || keys['ArrowUp'])    { camera.position.addScaledVector(fwd, speed);   controls.target.addScaledVector(fwd, speed); }
@@ -903,7 +2428,7 @@
         // Auto-save & sync alamat pelanggan (localStorage)
         const stockItem=id=>menuItems.find(x=>x.id===id);
         const available=item=>Number.isInteger(item?.remaining)?item.remaining:0;
-        const stockLabel=item=>item.soldOut?'HABIS':Number.isInteger(item.remaining)?'Baki '+item.remaining:stockState;
+        const stockLabel=item=>item.soldOut?'HABIS':Number.isInteger(item.remaining)?'STOK '+item.remaining:stockState;
         function refreshStockModal(){
             if(!currentItem)return;
             const inCart=cart.find(x=>x.id===currentItem.id)?.qty||0;
@@ -930,7 +2455,10 @@
                     const json=await response.json();
                     if(!json.stock||typeof json.stock!=='object')throw Error();
                     data=json.stock;
-                }catch{state='Tiada data'}
+                    const bookings=Array.isArray(json.bookings)?json.bookings:[];
+                    tempahan=bookings.map(b=>({date:b.date,time:b.time,day:Number(b.date.slice(-2)),item:b.menu.join(' + ')}));
+                    calendarLoaded=true;paintMonth();calTex.needsUpdate=true;
+                }catch{state='Tiada data';calendarLoaded=false;tempahan=[];paintMonth();calTex.needsUpdate=true}
                 finally{clearTimeout(timer)}
                 const prior=stockState;stockState=state;
                 menuItems.forEach((item,i)=>{
@@ -943,9 +2471,9 @@
                     sprites[i*2].material.opacity=item.soldOut ? .38 : 1;
                     sprites[i*2].material.color.setHex(item.soldOut?0x999999:0xffffff);
                 });
-                refreshStockModal();
+                refreshStockModal();if(listDialog.open)repaintList();if(calModal.style.display==="flex")renderCalBookings();
                 if(cartModal.style.display==='flex')renderCart();
-                
+                dirty=true;
                 return state!=='Tiada data';
             })().finally(()=>stockRequest=null);
             return stockRequest;
@@ -996,7 +2524,7 @@
             const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
             const totalPrice = cart.reduce((sum, item) => sum + (item.unitPrice * item.qty), 0);
             cartBadge.textContent = totalQty;
-            updateCashierScreen(totalQty, totalPrice);
+            updateCashierScreen(totalQty, totalPrice);dirty=true;
         }
 
         function renderCart() {
@@ -1037,32 +2565,80 @@
             });
         }
 
-        function renderCalBookings() {
-            calBookingList.innerHTML = '';
-            tempahan.forEach(t => {
-                const row = document.createElement('div');
-                row.className = 'cart-item';
-                row.innerHTML = `
-                    <div class="cart-item-info">
-                        <b>${t.date} • ${t.time}</b>
-                        <span>${t.pax} — ${t.item}</span>
-                    </div>
-                `;
-                calBookingList.appendChild(row);
-            });
+        function renderCalBookings(){
+            calBookingList.replaceChildren();
+            if(!tempahan.length)calBookingList.textContent=calendarLoaded?'Tiada tempahan disahkan bulan ini.':'Kalendar belum tersedia.';
+            for(const t of tempahan){
+                const row=document.createElement('div');row.className='cart-item';
+                row.textContent=t.date+' · '+t.time+' · '+t.item;calBookingList.appendChild(row)
+            }
         }
+        document.getElementById('advance').onclick=()=>{
+            listDialog.close();clearKeys();loadCustomerInfo();renderCalBookings();calModal.style.display='flex';syncStock()
+        };
+        const listDialog=document.getElementById('wallMenu');
+        const wallRows=document.getElementById('wallRows');
+        const basket=document.getElementById('checkBasket');
+        function repaintList(){
+            for(const row of wallRows.children){
+                const n=cart.find(x=>x.id===row.dataset.id)?.qty||0;
+                const food=stockItem(row.dataset.id);
+                const label=row.querySelector('small');
+                label.textContent=food.priceLabel+' · '+stockLabel(food);
+                label.style.color=food.soldOut?'#b02039':'';
+                row.querySelector('img').style.filter=food.soldOut?'grayscale(1) opacity(.48)':'';
+                row.lastElementChild.disabled=n>=available(food);
+                row.querySelector('output').textContent=n;
+                row.querySelector('button').disabled=n===0;
+            }
+            document.getElementById('wallTotal').textContent='RM '+cart.reduce((sum,x)=>sum+x.qty*x.unitPrice,0).toFixed(2);
+            const count=cart.reduce((sum,x)=>sum+x.qty,0);
+            basket.textContent='Troli ('+count+') →';
+            basket.disabled=!count;
+        }
+        menuItems.forEach(item=>{
+            const row=document.createElement('div');row.className='foodLine';row.dataset.id=item.id;
+            row.innerHTML='<img alt=""><div><b></b><small></small></div><button>−</button><output>0</output><button>+</button>';
+            row.querySelector('img').src=tokmaTextures[item.img];
+            row.querySelector('b').textContent=item.title;
+            row.querySelector('small').textContent=item.soldOut?'HABIS':item.priceLabel;
+            row.querySelectorAll('button').forEach((button,i)=>{
+                button.setAttribute('aria-label',(i?'Tambah ':'Kurangkan ')+item.title);
+                button.disabled=i===1&&item.soldOut;
+                button.onclick=()=>{
+                    const idx=cart.findIndex(x=>x.id===item.id);
+                    if(i){
+                        if((cart[idx]?.qty||0)>=available(item))return;
+                        if(idx===-1)cart.push({...item,qty:1});
+                        else cart[idx].qty++;
+                    }else if(idx>=0&&--cart[idx].qty===0)cart.splice(idx,1);
+                    updateBadge();dirty=true;repaintList()
+                }
+            });
+            wallRows.append(row);
+        });
+        function openList(){
+            clearKeys();repaintList();syncStock();listDialog.showModal();listDialog.scrollTop=0
+        }
+        document.getElementById('wallClose').onclick=()=>listDialog.close();
+        basket.onclick=()=>{listDialog.close();loadCustomerInfo();renderCart();cartModal.style.display='flex'};
+        listDialog.addEventListener('keydown',e=>e.stopPropagation());
 
         const raycaster = new THREE.Raycaster();
         const pointer = new THREE.Vector2();
 
-        window.addEventListener('pointerdown', (e) => {
+        window.addEventListener('pointerdown', (e) => {if(front.visible||listDialog.open||e.target!==renderer.domElement)return;
             if (menuModal.style.display === 'flex' || cartModal.style.display === 'flex' || calModal.style.display === 'flex') return;
             if (e.target.closest('#cartFab') || e.target.closest('#quickViewBar')) return;
             pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
             pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
             raycaster.setFromCamera(pointer, camera);
 
-            const hitCal = raycaster.intersectObject(calBoard, true);
+            const boardHit=raycaster.intersectObject(menuBoard,true)[0];
+            if(boardHit && !raycaster.intersectObjects([cashier,calBoard,...sprites],true).some(h=>h.distance<boardHit.distance)){
+                openList();return;
+            }
+            const hitCal = current==="pos"?[]:raycaster.intersectObject(calBoard, true);
             if (hitCal.length > 0) { clearKeys(); loadCustomerInfo(); renderCalBookings(); calModal.style.display = 'flex'; return; }
 
             const hitCashier = raycaster.intersectObject(cashier, true);
@@ -1107,6 +2683,7 @@
             const houseVal = bookHouse.value.trim();
             const roadVal = bookRoad.value.trim();
             const orderVal = document.getElementById('bookOrder').value.trim();
+            if(dateVal && dateVal<=myDate()){alert('Tempahan awal bermula esok.');return}
             if (!dateVal || !orderVal) {
                 alert('Sila isi Tarikh dan Order apa terlebih dahulu.');
                 return;
@@ -1151,9 +2728,10 @@
         window.addEventListener('resize', () => {
             camera.aspect = window.innerWidth / window.innerHeight;
             camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setSize(window.innerWidth, window.innerHeight);view(current);
         });
 
+        document.addEventListener('click',()=>dirty=true);
         function animate() {
             requestAnimationFrame(animate);
             if (camGoal) {
@@ -1167,7 +2745,7 @@
             }
             updateWalk();
             controls.update();
-            renderer.render(scene, camera);
+            if(dirty){renderer.render(scene,camera);dirty=false}
         }
         animate();
     </script>
