@@ -296,6 +296,7 @@
         </div>
     </div>
 
+    <script src="./tokma-config.js"></script>
     <script type="module">
         import * as THREE from 'three';
         import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -785,7 +786,7 @@
             pctx.textAlign = 'center';
             pctx.textBaseline = 'middle';
             pctx.fillStyle = isOut ? '#ffffff' : '#8ce99a';
-            pctx.fillText(isOut ? 'HABIS' : 'RM ' + item.unitPrice.toFixed(2), 128, 43);
+            pctx.fillText(isOut ? 'HABIS' : Number.isInteger(item.remaining) ? 'Baki '+item.remaining : stockState, 128, 43, 213);
 
             const pTex = new THREE.CanvasTexture(pc);
             pTex.colorSpace = THREE.SRGBColorSpace;
@@ -798,6 +799,7 @@
             return pSprite;
         }
 
+        let stockState='Menyemak', stockRequest;
         const sprites = [];
         menuItems.forEach(item => {
             const tex = loader.load(item.img);
@@ -899,6 +901,60 @@
         const qtyPlusBtn = document.getElementById('qtyPlus');
 
         // Auto-save & sync alamat pelanggan (localStorage)
+        const stockItem=id=>menuItems.find(x=>x.id===id);
+        const available=item=>Number.isInteger(item?.remaining)?item.remaining:0;
+        const stockLabel=item=>item.soldOut?'HABIS':Number.isInteger(item.remaining)?'Baki '+item.remaining:stockState;
+        function refreshStockModal(){
+            if(!currentItem)return;
+            const inCart=cart.find(x=>x.id===currentItem.id)?.qty||0;
+            const left=available(currentItem)-inCart;
+            mPrice.textContent=currentItem.priceLabel+' · '+stockLabel(currentItem)+(inCart?' · Troli '+inCart:'');
+            mImg.style.opacity=currentItem.soldOut?'.5':'1';
+            mImg.style.filter=currentItem.soldOut?'grayscale(65%)':'';
+            currentQty=Math.max(1,Math.min(currentQty,left));
+            mQtyVal.textContent=currentQty;
+            qtyPlusBtn.disabled=currentQty>=left;
+            qtyMinusBtn.disabled=currentQty<=1;
+            addCartBtn.disabled=left<1;
+            addCartBtn.textContent=left>0?'+ Tambah ke Troli':available(currentItem)>0?'Had stok dicapai':stockLabel(currentItem);
+        }
+        function syncStock(){
+            if(stockRequest)return stockRequest;
+            stockRequest=(async()=>{
+                let data={},state='Belum set';
+                const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),8000);
+                try{
+                    const month=new Date(Date.now()+28800000).toISOString().slice(0,7);
+                    const response=await fetch(window.TOKMA_API_URL+'/api/public?month='+month,{cache:'no-store',signal:ctrl.signal});
+                    if(!response.ok)throw Error();
+                    const json=await response.json();
+                    if(!json.stock||typeof json.stock!=='object')throw Error();
+                    data=json.stock;
+                }catch{state='Tiada data'}
+                finally{clearTimeout(timer)}
+                const prior=stockState;stockState=state;
+                menuItems.forEach((item,i)=>{
+                    const n=data[item.id],next=Number.isInteger(n)&&n>=0?n:null;
+                    if(item.remaining===next&&prior===state)return;
+                    item.remaining=next;item.soldOut=next===0;
+                    const old=sprites[2*i+1],tag=createPriceTagSprite(item);
+                    tag.visible=old.visible;scene.remove(old);old.material.map.dispose();old.material.dispose();
+                    sprites[2*i+1]=tag;scene.add(tag);
+                    sprites[i*2].material.opacity=item.soldOut ? .38 : 1;
+                    sprites[i*2].material.color.setHex(item.soldOut?0x999999:0xffffff);
+                });
+                refreshStockModal();
+                if(cartModal.style.display==='flex')renderCart();
+                
+                return state!=='Tiada data';
+            })().finally(()=>stockRequest=null);
+            return stockRequest;
+        }
+        syncStock();
+        setInterval(()=>{if(!document.hidden)syncStock()},15000);
+        document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncStock()});
+        window.addEventListener('online',syncStock);
+
         const CUST_KEY = 'kedaiTokmaCustomer';
         const custName = document.getElementById('custName');
         const custHouse = document.getElementById('custHouse');
@@ -959,12 +1015,12 @@
                 row.innerHTML = `
                     <div class="cart-item-info">
                         <b>${item.title}</b>
-                        <span>RM ${sub.toFixed(2)}</span>
+                        <span>RM ${sub.toFixed(2)} · ${stockLabel(stockItem(item.id))} ${item.qty>available(stockItem(item.id))?"· Kurangkan kuantiti":""}</span>
                     </div>
                     <div class="cart-item-ctrl">
                         <button class="mini-btn" data-act="dec" data-idx="${idx}">-</button>
                         <span>${item.qty}</span>
-                        <button class="mini-btn" data-act="inc" data-idx="${idx}">+</button>
+                        <button class="mini-btn" data-act="inc" data-idx="${idx}" ${item.qty>=available(stockItem(item.id))?"disabled":""}>+</button>
                     </div>
                 `;
                 cartList.appendChild(row);
@@ -973,7 +1029,7 @@
             cartList.querySelectorAll('.mini-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const i = parseInt(btn.dataset.idx);
-                    if (btn.dataset.act === 'inc') cart[i].qty++;
+                    if (btn.dataset.act === 'inc') {if(cart[i].qty>=available(stockItem(cart[i].id)))return;cart[i].qty++;}
                     else { cart[i].qty--; if (cart[i].qty <= 0) cart.splice(i, 1); }
                     updateBadge();
                     renderCart();
@@ -1020,34 +1076,19 @@
                 mImg.src = currentItem.detail;
                 mImg.alt = currentItem.title;
                 mTitle.textContent = currentItem.title;
-                if (currentItem.soldOut) {
-                    mPrice.innerHTML = `${currentItem.priceLabel} <span class="sold-out-pill">HABIS</span>`;
-                    mImg.style.opacity = '0.5';
-                    mImg.style.filter = 'grayscale(65%)';
-                    addCartBtn.disabled = true;
-                    qtyMinusBtn.disabled = true;
-                    qtyPlusBtn.disabled = true;
-                    addCartBtn.textContent = 'HABIS';
-                } else {
-                    mPrice.textContent = currentItem.priceLabel;
-                    mImg.style.opacity = '1';
-                    mImg.style.filter = 'none';
-                    addCartBtn.disabled = false;
-                    qtyMinusBtn.disabled = false;
-                    qtyPlusBtn.disabled = false;
-                    addCartBtn.textContent = '+ Tambah ke Troli';
-                }
+                refreshStockModal();syncStock();
                 mDesc.textContent = currentItem.desc;
                 mQtyVal.textContent = currentQty;
                 menuModal.style.display = 'flex';
             }
         });
 
-        qtyMinusBtn.addEventListener('click', () => { if (currentQty > 1) { currentQty--; mQtyVal.textContent = currentQty; } });
-        qtyPlusBtn.addEventListener('click', () => { currentQty++; mQtyVal.textContent = currentQty; });
+        qtyMinusBtn.addEventListener('click', () => { if (currentQty > 1) { currentQty--; refreshStockModal(); } });
+        qtyPlusBtn.addEventListener('click', () => { currentQty++; refreshStockModal(); });
         addCartBtn.addEventListener('click', () => {
             if (!currentItem || currentItem.soldOut) return;
             const existing = cart.find(i => i.id === currentItem.id);
+            if ((existing?.qty||0)+currentQty>available(currentItem))return;
             if (existing) existing.qty += currentQty;
             else cart.push({ ...currentItem, qty: currentQty });
             updateBadge();
@@ -1079,8 +1120,15 @@
             msg += `Order: ${orderVal}`;
             window.open('https://wa.me/60132027884?text=' + encodeURIComponent(msg), '_blank');
         });
-        document.getElementById('waCheckoutBtn').addEventListener('click', () => {
+        document.getElementById('waCheckoutBtn').addEventListener('click', async () => {
             if (cart.length === 0) return;
+            const btn=document.getElementById('waCheckoutBtn');
+            btn.disabled=true;
+            try{
+                if(!await syncStock()){alert('Stok tidak dapat disemak. Cuba lagi.');return}
+                if(!cart.length||cartModal.style.display!=='flex')return;
+                if(cart.some(x=>x.qty>available(stockItem(x.id)))){alert('Stok berubah. Semak kuantiti troli.');return}
+            }finally{btn.disabled=false}
             saveCustomerInfo('cart');
             const nameVal = custName.value.trim();
             const houseVal = custHouse.value.trim();
@@ -1097,7 +1145,7 @@
                 msg += `• ${item.qty}x ${item.title} (RM ${sub.toFixed(2)})\n`;
             });
             msg += `\nJumlah: RM ${total.toFixed(2)}`;
-            window.open('https://wa.me/60132027884?text=' + encodeURIComponent(msg), '_blank');
+            window.location.assign('https://wa.me/60132027884?text=' + encodeURIComponent(msg));
         });
 
         window.addEventListener('resize', () => {
@@ -1125,5 +1173,6 @@
     </script>
 </body>
 </html>
+
 
 
