@@ -42,9 +42,25 @@ async function load(){
   const f=node("form");f.className="row";const l=node("label",name);const n=node("input");const k="stock-"+id;
   l.htmlFor=k;Object.assign(n,{id:k,type:"number",min:0,max:9999,step:1,required:true,value:data.stock[id]??""});
   n.placeholder="Belum set";
-  f.append(l,n,node("button","Simpan"));f.onsubmit=e=>{e.preventDefault();action(async()=>{await call("stock",{item:id,qty:n.valueAsNumber});status("Stok disimpan: "+name+" ("+n.value+").");});};stock.append(f);
+  f.append(l,n,node("button","Simpan stok"));f.onsubmit=e=>{e.preventDefault();action(async()=>{await call("stock",{item:id,qty:n.valueAsNumber});status("Stok disimpan: "+name+" ("+n.value+").");});};stock.append(f);
+  if(!Number.isInteger(data.prices?.[id]))continue;
+  const form=node("form"),label=node("label","Harga (RM)"),price=node("input"),note=node("small");
+  form.className="row priceRow";label.htmlFor="price-"+id;
+  Object.assign(price,{id:label.htmlFor,type:"number",step:"0.01",min:"0.01",max:"9999.99",required:true,value:(data.prices[id]/100).toFixed(2)});
+  price.setAttribute("aria-label","Harga RM "+name);note.setAttribute("role","status");
+  form.append(label,price,node("button","Simpan harga"),note);stock.append(form);
+  price.oninput=()=>note.textContent="Belum disimpan";
+  form.onsubmit=e=>{e.preventDefault();action(async()=>{
+   const sen=Math.round(price.valueAsNumber*100);
+   price.readOnly=true;
+   try{
+    const result=await call("price",{item:id,sen});
+    if(result.item!==id||result.sen!==sen)throw Error("Harga belum disahkan.");
+    price.value=(sen/100).toFixed(2);note.textContent="✓ RM "+price.value+" disimpan";status(name+" · "+note.textContent);
+   }catch(err){note.textContent=err.message;throw err}finally{price.readOnly=false}
+  })};
  }
- const orders=$("orders");orders.replaceChildren();
+ if(!data.prices)stock.prepend(node("p","Edit harga belum aktif di pelayan."));const orders=$("orders");orders.replaceChildren();
  for(const o of data.orders){
   const li=node("li",o.date+" · "+o.time+" · "+o.items.map(x=>x.qty+" × "+x.name).join(", ")+" · "+(o.status==="confirmed"?"Disahkan":"Dibatalkan")+" ");
   if(o.status==="confirmed"){const b=node("button","Batal");b.type="button";b.onclick=()=>{if(!window.confirm("Batalkan tempahan ini?"))return;action(async()=>{await call("cancel",{id:o.id});await load();status("Tempahan dibatalkan.");});};li.append(b);}orders.append(li);

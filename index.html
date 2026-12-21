@@ -2138,20 +2138,20 @@ root=shop;shade(.51,1.081,-.49,1.13,.86);
         const boardCanvas = document.createElement('canvas');
         boardCanvas.width = 512; boardCanvas.height = 640;
         const bCtx = boardCanvas.getContext('2d');
+        function paintPrices(){
         bCtx.fillStyle = '#1d2420'; bCtx.fillRect(0, 0, 512, 640);
         bCtx.strokeStyle = '#d4af37'; bCtx.lineWidth = 10; bCtx.strokeRect(18, 18, 476, 604);
         bCtx.fillStyle = '#f3d27a'; bCtx.font = 'bold 42px Georgia, serif'; bCtx.textAlign = 'center';
         bCtx.fillText('MENU TOKMA', 256, 86);
         bCtx.font = 'bold 26px sans-serif';
-        [
-            ['Nasi Lemak', 'RM 3.50'], ['Bihun Goreng', 'RM 3.50'], ['Mee Goreng', 'RM 3.50'],
-            ['Karipap (5 bj)', 'RM 5.00'], ['Donat (5 bj)', 'RM 5.00'], ['Sardin Roll', 'RM 2.50'],
-            ['Pulut Inti (2)', 'RM 3.00'], ['Kaswi Rose (3)', 'RM 3.00'], ['Donat Sambal (4)', 'RM 5.00']
-        ].forEach(([name, pr], idx) => {
+        ['Nasi Lemak','Bihun Goreng','Mee Goreng','Karipap (5 bj)','Donat (5 bj)','Sardin Roll','Pulut Inti (2)','Kaswi Rose (3)','Donat Sambal (4)'].forEach((name,idx)=>{
+            const pr='RM '+menuItems[idx].unitPrice.toFixed(2);
             const y = 160 + idx * 48;
             bCtx.fillStyle = '#f5eedc'; bCtx.textAlign = 'left'; bCtx.fillText(name, 48, y);
             bCtx.fillStyle = '#8ce99a'; bCtx.textAlign = 'right'; bCtx.fillText(pr, 464, y);
         });
+        boardTex.needsUpdate=true;
+        }
         const boardTex = new THREE.CanvasTexture(boardCanvas); boardTex.colorSpace = THREE.SRGBColorSpace;
         const boardFrame = new THREE.Mesh(new THREE.BoxGeometry(1.75, 2.15, 0.08), tMat);
         const boardFace = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.0), new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.9 }));
@@ -2443,6 +2443,8 @@ view('inside');
             addCartBtn.disabled=left<1;
             addCartBtn.textContent=left>0?'+ Tambah ke Troli':available(currentItem)>0?'Had stok dicapai':stockLabel(currentItem);
         }
+        paintPrices();
+        let priceNotice=false;
         function syncStock(){
             if(stockRequest)return stockRequest;
             stockRequest=(async()=>{
@@ -2455,6 +2457,17 @@ view('inside');
                     const json=await response.json();
                     if(!json.stock||typeof json.stock!=='object')throw Error();
                     data=json.stock;
+                    let changed=false;
+                    for(const food of menuItems){
+                        const sen=json.prices?.[food.id];
+                        if(!Number.isInteger(sen)||sen<1||sen>999999||food.unitPrice===sen/100)continue;
+                        food.unitPrice=sen/100;
+                        food.priceLabel=food.priceLabel.replace(/^RM [0-9.]+/,'RM '+food.unitPrice.toFixed(2));
+                        const line=cart.find(x=>x.id===food.id);
+                        if(line){line.unitPrice=food.unitPrice;line.priceLabel=food.priceLabel;priceNotice=true}
+                        changed=true;
+                    }
+                    if(changed){paintPrices();updateBadge()}
                     const bookings=Array.isArray(json.bookings)?json.bookings:[];
                     tempahan=bookings.map(b=>({date:b.date,time:b.time,day:Number(b.date.slice(-2)),item:b.menu.join(' + ')}));
                     calendarLoaded=true;paintMonth();calTex.needsUpdate=true;
@@ -2704,6 +2717,7 @@ view('inside');
             try{
                 if(!await syncStock()){alert('Stok tidak dapat disemak. Cuba lagi.');return}
                 if(!cart.length||cartModal.style.display!=='flex')return;
+                if(priceNotice){priceNotice=false;alert('Harga telah berubah. Semak jumlah baharu sebelum hantar.');return}
                 if(cart.some(x=>x.qty>available(stockItem(x.id)))){alert('Stok berubah. Semak kuantiti troli.');return}
             }finally{btn.disabled=false}
             saveCustomerInfo('cart');
